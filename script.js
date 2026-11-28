@@ -5,19 +5,15 @@
 document.addEventListener('DOMContentLoaded', () => {
 
     // ===== TICKER DATA =====
+    // Only rows the API fills. Values show "—" until live data arrives.
     const tickerData = [
-        { name: 'NIFTY 50', value: '22,456.80', change: '+1.24%', positive: true },
-        { name: 'SENSEX', value: '73,890.45', change: '+0.98%', positive: true },
-        { name: 'BANK NIFTY', value: '47,234.15', change: '-0.42%', positive: false },
-        { name: 'NIFTY IT', value: '34,567.20', change: '+2.15%', positive: true },
-        { name: 'NIFTY FIN', value: '20,890.30', change: '+0.76%', positive: true },
-        { name: 'MIDCAP 50', value: '13,456.90', change: '-0.31%', positive: false },
-        { name: 'GOLD', value: '₹62,450', change: '+0.85%', positive: true },
-        { name: 'USD/INR', value: '83.24', change: '-0.12%', positive: false },
-        { name: 'CRUDE OIL', value: '$78.90', change: '-1.45%', positive: false },
-        { name: 'BTC/USD', value: '$67,240', change: '+3.21%', positive: true },
-        { name: 'ETH/USD', value: '$3,180', change: '-0.85%', positive: false },
-        { name: 'NIFTY PHARMA', value: '17,892.45', change: '+1.56%', positive: true },
+        { name: 'NIFTY 50', value: '—', change: '', positive: true },
+        { name: 'SENSEX', value: '—', change: '', positive: true },
+        { name: 'BANK NIFTY', value: '—', change: '', positive: true },
+        { name: 'NIFTY IT', value: '—', change: '', positive: true },
+        { name: 'USD/INR', value: '—', change: '', positive: true },
+        { name: 'BTC/USD', value: '—', change: '', positive: true },
+        { name: 'ETH/USD', value: '—', change: '', positive: true },
     ];
 
     function initTicker() {
@@ -42,8 +38,9 @@ document.addEventListener('DOMContentLoaded', () => {
             Promise.all([
                 window.apiClient.getIndices(),
                 window.apiClient.getQuote('BTCUSDT'),
-                window.apiClient.getQuote('ETHUSDT')
-            ]).then(([indices, btc, eth]) => {
+                window.apiClient.getQuote('ETHUSDT'),
+                window.apiClient.getCurrenciesCatalog()
+            ]).then(([indices, btc, eth, currencies]) => {
                 if (indices && indices.length > 0) {
                     indices.forEach(idx => {
                         const target = tickerData.find(t => t.name === idx.name);
@@ -69,6 +66,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         ethTarget.change = (eth.change_pct > 0 ? '+' : '') + eth.change_pct + '%';
                         ethTarget.positive = eth.change >= 0;
                     }
+                }
+                const usdInr = Array.isArray(currencies) && currencies.find(c => c.symbol === 'USDINR');
+                if (usdInr && Number.isFinite(Number(usdInr.price))) {
+                    const fxTarget = tickerData.find(t => t.name === 'USD/INR');
+                    fxTarget.value = Number(usdInr.price).toFixed(2);
+                    const pct = Number(usdInr.change_pct);
+                    fxTarget.change = Number.isFinite(pct) ? `${pct > 0 ? '+' : ''}${pct.toFixed(2)}%` : '';
+                    fxTarget.positive = !(pct < 0);
                 }
                 renderTrack();
             }).catch(() => {});
@@ -247,8 +252,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         positive: q.change >= 0,
                         sparkline: [q.price, q.price]
                     }));
-                } else if (tab === 'indian') {
-                    const indices = await window.apiClient.getIndices();
+                } else {
+                    // 'indian' and 'global' share the same index shape.
+                    const indices = tab === 'global'
+                        ? await window.apiClient.getGlobalIndices()
+                        : await window.apiClient.getIndices();
                     data = (indices || []).map(idx => ({
                         name: idx.name,
                         value: idx.value.toLocaleString('en-IN', { maximumFractionDigits: 2 }),
@@ -257,9 +265,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         positive: idx.positive,
                         sparkline: idx.sparkline && idx.sparkline.length > 1 ? idx.sparkline : [idx.value, idx.value]
                     }));
-                } else {
-                    grid.innerHTML = `<div style="padding:28px; text-align:center; color:var(--c-text-tertiary); font-size:13px;">Global index feed is not connected. No sample values are shown.</div>`;
-                    return;
                 }
             } catch (e) {
                 grid.innerHTML = `<div style="padding:28px; text-align:center; color:var(--c-text-tertiary); font-size:13px;">Live index data temporarily unavailable.</div>`;
@@ -326,7 +331,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const chg = stock.change || 0;
                 const pct = stock.change_pct !== undefined ? stock.change_pct : (stock.pct || 0);
                 const isPos = chg >= 0;
-                const vol = typeof stock.volume === 'number' ? stock.volume.toLocaleString('en-IN') : (stock.volume || '14.2M');
+                const vol = typeof stock.volume === 'number' ? stock.volume.toLocaleString('en-IN') : (stock.volume || '—');
                 const curr = sym.includes('USDT') ? '$' : '₹';
 
                 return `
@@ -342,7 +347,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td><span class="stock-change ${isPos ? 'positive' : 'negative'}">${isPos ? '+' : ''}${typeof pct === 'number' ? pct.toFixed(2) : pct}%</span></td>
                         <td><span class="stock-volume">${vol}</span></td>
                         <td><canvas class="stock-sparkline" id="${canvasId}"></canvas></td>
-                        <td><button class="stock-analyze-btn" onclick="event.stopPropagation(); location.href='analysis.html?cat=${sym}'">Analyze</button></td>
+                        <td><button class="stock-analyze-btn" onclick="event.stopPropagation(); location.href='analysis.html?symbol=${encodeURIComponent(sym)}'">Analyze</button></td>
                     </tr>
                 `;
             }).join('');
@@ -369,16 +374,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
             }
+            showMessage('Loading…');
             window.apiClient.getTrending().then(data => {
-                if (data) {
-                    cachedTrending = data;
-                    const mapTab = { gainers: 'gainers', losers: 'losers', active: 'most_active' };
-                    const list = data[mapTab[tab] || 'gainers'];
-                    if (list && list.length > 0) {
-                        displayRows(list);
-                    }
-                }
-            }).catch(() => {});
+                if (data) cachedTrending = data;
+                const mapTab = { gainers: 'gainers', losers: 'losers', active: 'most_active' };
+                const list = data && data[mapTab[tab] || 'gainers'];
+                if (list && list.length > 0) displayRows(list);
+                else showMessage('Data unavailable right now');
+            }).catch(() => showMessage('Data unavailable right now'));
+        }
+
+        function showMessage(text) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--c-text-tertiary);">${text}</td></tr>`;
         }
     }
 
@@ -483,23 +490,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (window.apiClient) {
-            Promise.all([
+            // allSettled: a failed estimate still lets us draw the real candles.
+            Promise.allSettled([
                 window.apiClient.getCandles(sym, '1d', 20),
                 window.apiClient.getEstimate(sym, 7)
-            ]).then(([candles, pred]) => {
+            ]).then(([candlesResult, predResult]) => {
+                const candles = candlesResult.status === 'fulfilled' ? candlesResult.value : null;
+                const pred = predResult.status === 'fulfilled' ? predResult.value : null;
                 if (candles && candles.length > 0) {
                     const actualData = candles.map(c => c.close);
                     let predictedData = [actualData[actualData.length - 1]];
                     const pts = pred && (pred.forecast_points || pred.predictions);
                     if (pts && pts.length > 0) {
                         predictedData = [actualData[actualData.length - 1], ...pts.map(p => p.predicted)];
-                    } else {
-                        let v = actualData[actualData.length - 1];
-                        for (let i = 0; i < 7; i++) { v += (v * 0.005); predictedData.push(v); }
                     }
                     renderChartLines(actualData, predictedData);
                 }
-            }).catch(() => {});
+            });
         }
     }
 

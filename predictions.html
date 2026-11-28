@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" href="data:,">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="AI-powered LSTM price estimates for stocks — forecast future movements with deep learning neural networks.">
     <title>LSTM Estimates — StockVista Analysis Platform</title>
@@ -381,28 +382,29 @@
             btn.disabled = true;
         }
 
+        let estimateError = null;
         if (window.apiClient) {
-            try {
-                const [pred, candles] = await Promise.all([
-                    window.apiClient.getEstimate(currentSymbol, currentHorizon, currentModel),
-                    window.apiClient.getCandlesStrict(currentSymbol, '1d', 30)
-                ]);
-                latestPredictionData = pred;
-                latestCandlesData = candles;
-                updateLivePrice(pred?.current_price, pred?.data_source);
-            } catch (e) {
-                console.warn('Estimate unavailable:', e.message);
-                latestPredictionData = null;
-                latestCandlesData = null;
-                updateLivePrice(null);
+            // Fetch independently: a failed estimate must not hide good candles.
+            const [predResult, candlesResult] = await Promise.allSettled([
+                window.apiClient.getEstimate(currentSymbol, currentHorizon, currentModel),
+                window.apiClient.getCandlesStrict(currentSymbol, '1d', 30)
+            ]);
+            latestPredictionData = predResult.status === 'fulfilled' ? predResult.value : null;
+            latestCandlesData = candlesResult.status === 'fulfilled' ? candlesResult.value : null;
+            if (predResult.status === 'rejected') {
+                estimateError = predResult.reason?.message || 'Estimate unavailable';
+                console.warn('Estimate unavailable:', estimateError);
             }
+            updateLivePrice(latestPredictionData?.current_price, latestPredictionData?.data_source);
         }
 
         if (btn) {
             btn.innerHTML = '<svg viewBox="0 0 20 20" fill="none" width="16" height="16"><polygon points="6,4 16,10 6,16" fill="currentColor"/></svg> Run Estimate';
             btn.disabled = false;
         }
-        if (subEl && latestPredictionData) {
+        if (subEl && estimateError) {
+            subEl.textContent = `Estimate unavailable: ${estimateError}`;
+        } else if (subEl && latestPredictionData) {
             subEl.textContent = `Model: ${currentModel.toUpperCase()} · Source: ${latestPredictionData.data_source || 'verified feed'} · Quantile Bounds`;
         }
 
@@ -560,11 +562,11 @@
                 || (latestCandlesData && latestCandlesData.length > 0
                     ? latestCandlesData[latestCandlesData.length - 1].close
                     : pts[0].predicted);
-            const baseConfidence = latestPredictionData?.confidence_score || 70;
+            const baseConfidence = latestPredictionData?.confidence_score ?? 50;
 
             tbody.innerHTML = pts.map((p, idx) => {
                 const pct = (((p.predicted - baseClose) / baseClose) * 100);
-                const confidence = Math.max(50, Math.round(baseConfidence - idx * 1.5));
+                const confidence = Math.max(0, Math.round(baseConfidence - idx * 1.5));
                 return `<tr>
                     <td>${p.day} <span class="predicted-tag">${currentModel.toUpperCase()}</span></td>
                     <td style="font-family:var(--ff-mono); font-weight:600;">${prefix}${p.predicted.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
@@ -681,7 +683,7 @@
                     </div>
                     <div>
                         <div class="sip-res-item__label">Win / Loss</div>
-                        <div class="sip-res-item__val" style="color:var(--c-accent);">${data.win_loss_ratio}x</div>
+                        <div class="sip-res-item__val" style="color:var(--c-accent);">${data.win_loss_ratio == null ? 'n/a' : data.win_loss_ratio + 'x'}</div>
                     </div>
                     <div>
                         <div class="sip-res-item__label">Max Drawdown</div>

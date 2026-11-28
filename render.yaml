@@ -8,7 +8,6 @@ services:
 
     buildCommand: |
       pip install --upgrade pip
-      pip install torch --index-url https://download.pytorch.org/whl/cpu
       pip install -r backend/requirements.txt
 
     startCommand: |
@@ -27,6 +26,12 @@ services:
         value: sqlite+aiosqlite:////opt/render/project/src/backend/data/investors_eye.db
       - key: JWT_SECRET_KEY
         generateValue: true
+      - key: FRONTEND_URL
+        value: https://stockvista-analysis-platform.vercel.app
+      - key: SERVE_FRONTEND
+        value: false
+      - key: ADMIN_USER_IDS
+        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: ZERODHA_API_KEY

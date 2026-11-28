@@ -322,16 +322,15 @@ function initApiIntegrationsModal() {
                     <div class="api-card__name">
                         Binance Exchange (Crypto Feed)
                     </div>
-                    <span class="api-status-pill api-status-pill--active" id="binanceStatusPill">CONNECTED</span>
+                    <span class="api-status-pill api-status-pill--active" id="binanceStatusPill">PUBLIC FEED</span>
                 </div>
                 <div class="api-card__desc">
                     Streaming real-time 24h ticker quotes and OHLCV candlestick data directly from Binance Spot API.
                 </div>
                 <div class="api-card__details">
-                    <div class="api-card__detail-item"><span>Status</span><strong style="color:var(--c-accent)">Active & Verified</strong></div>
-                    <div class="api-card__detail-item"><span>Trading Mode</span><strong>Spot Execution</strong></div>
+                    <div class="api-card__detail-item"><span>Status</span><strong>Public market data</strong></div>
+                    <div class="api-card__detail-item"><span>Trading Mode</span><strong>Quotes only (paper trading)</strong></div>
                     <div class="api-card__detail-item"><span>Live Pairs</span><strong>BTC, ETH, SOL, BNB</strong></div>
-                    <div class="api-card__detail-item"><span>Latency</span><strong style="color:var(--c-accent)">~45ms</strong></div>
                 </div>
             </div>
 
@@ -462,7 +461,8 @@ const WatchlistStore = (() => {
     const changeListeners = new Set();
 
     function normalize(value) {
-        return String(value || '').trim().toUpperCase().replace(/\s+/g, '');
+        // Keep internal spaces: "NIFTY 50" is a real symbol.
+        return String(value || '').trim().toUpperCase();
     }
 
     function read() {
@@ -987,20 +987,13 @@ function initQuickTools() {
         <div class="notif-popover" id="notifPopover">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid var(--c-border); padding-bottom:8px;">
                 <span style="font-size:13px; font-weight:700;">Recent Market Alerts</span>
-                <span style="font-size:11px; color:var(--c-accent); font-weight:600;">3 New</span>
+                <span style="font-size:11px; color:var(--c-accent); font-weight:600;">2 New</span>
             </div>
             <div class="notif-item">
                 <span class="notif-item__dot" style="background:var(--c-accent);"></span>
                 <div>
                     <div style="font-weight:600;">Binance Live Spot Active</div>
-                    <div style="color:var(--c-text-secondary); margin-top:2px;">Sub-50ms quotes for BTC & ETH verified.</div>
-                </div>
-            </div>
-            <div class="notif-item">
-                <span class="notif-item__dot" style="background:var(--c-blue);"></span>
-                <div>
-                    <div style="font-weight:600;">RELIANCE 7D LSTM Forecast</div>
-                    <div style="color:var(--c-text-secondary); margin-top:2px;">Bullish projection with 88% model confidence.</div>
+                    <div style="color:var(--c-text-secondary); margin-top:2px;">Spot quotes for BTC & ETH from the public Binance API.</div>
                 </div>
             </div>
             <div class="notif-item">

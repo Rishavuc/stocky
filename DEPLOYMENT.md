@@ -22,6 +22,8 @@
 4. Set any optional credentials in the Render dashboard:
    - `GOOGLE_CLIENT_ID` (for Google sign-in)
    - Zerodha keys if you want broker-backed live data
+   - `ADMIN_USER_IDS`: your user id (from `/v1/auth/me`), so you can set the Kite token
+   - `CORS_ORIGINS`: any extra frontend origin, such as a Vercel preview URL
 5. Wait for the service to become live. The current service is
    `stockvista-api` at `https://stockvista-api.onrender.com`.
 6. Verify:
@@ -34,11 +36,9 @@
 > ephemeral, so user accounts and audit logs reset after a redeploy. For
 > production persistence, switch `DATABASE_URL` to a managed Postgres database.
 
-> Memory: Render sets `RENDER=true`, which automatically switches the estimate
-> endpoint to its low-memory empirical quantile estimator so a single LSTM
-> training request cannot exhaust the free 512 MB instance. Local development
-> still uses the real PyTorch LSTM. On a paid Render plan you can force the
-> LSTM back on with `STOCKVISTA_DISABLE_TORCH=false`.
+> Memory: Render installs only `backend/requirements.txt` (no torch), so the
+> estimate endpoint uses its low-memory empirical quantile estimator. For the
+> real PyTorch LSTM locally, install `backend/requirements-ml.txt` instead.
 
 ## 2. Point the frontend at the backend
 

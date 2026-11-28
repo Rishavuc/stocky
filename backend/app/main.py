@@ -1,3 +1,4 @@
+from html import escape
 import os
 import time
 from contextlib import asynccontextmanager
@@ -5,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
 from app.database import init_db
@@ -77,11 +79,10 @@ async def log_user_activity(request: Request, call_next):
             )
     return response
 
-# CORS Middleware
+# CORS: explicit origins only. Auth is a Bearer header, not cookies, so no credentials.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=settings.cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -116,7 +117,7 @@ project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 @app.get("/", include_in_schema=False)
 async def serve_index():
     index_file = os.path.join(project_root, "index.html")
-    if os.path.exists(index_file):
+    if settings.SERVE_FRONTEND and os.path.exists(index_file):
         return FileResponse(index_file)
     return {"message": "StockVista Analysis Platform API is running. Visit /docs for OpenAPI specs."}
 
@@ -162,7 +163,7 @@ async def kite_callback(request_token: str = None, action: str = None, status: s
             success = True
             message = "Zerodha Kite Connect session activated successfully! Live quotes and historical candles are now running directly through your Kite API key."
         else:
-            message = f"Kite session notice: {res.get('error')}. Fallback NSE live feed remains 100% active."
+            message = f"Kite session notice: {escape(str(res.get('error')))}. Fallback NSE live feed remains 100% active."
 
     status_icon = "✅" if success else "ℹ️"
     status_title = "Kite Connected Successfully!" if success else "Kite Authentication Status"
@@ -192,7 +193,21 @@ async def kite_callback(request_token: str = None, action: str = None, status: s
     </html>"""
     return HTMLResponse(content=html)
 
-# Mount remaining static assets (css, js, pdf, images)
-if os.path.exists(project_root):
-    app.mount("/", StaticFiles(directory=project_root, html=True), name="static")
+PUBLIC_SUFFIXES = (".html", ".css", ".js", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".webp", ".json")
+
+
+class FrontendFiles(StaticFiles):
+    """Serves only top-level frontend files. The repo root also holds
+    backend/ (source, SQLite DBs), .env and render.yaml, so anything in a
+    subfolder, any dotfile and any other file type is a 404."""
+
+    async def get_response(self, path, scope):
+        if "/" in path or "\\" in path or path.startswith(".") or not path.lower().endswith(PUBLIC_SUFFIXES):
+            raise StarletteHTTPException(status_code=404)
+        return await super().get_response(path, scope)
+
+
+# Local dev only: on Render the frontend lives on Vercel.
+if settings.SERVE_FRONTEND and os.path.exists(project_root):
+    app.mount("/", FrontendFiles(directory=project_root), name="static")
 

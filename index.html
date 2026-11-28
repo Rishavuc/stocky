@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" href="data:,">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="StockVista Analysis Platform — Your intelligent stock market analysis platform. Analyze Stocks, F&O, Mutual Funds & Crypto with LSTM estimates, mock trading & free courses.">
     <meta name="keywords" content="stock analysis, F&O, mutual funds, crypto, LSTM estimate, mock trading, Indian stock market, NIFTY, SENSEX">
@@ -143,25 +144,25 @@
                 <div class="hero__mini-chart-card">
                     <div class="hero__mini-chart-header">
                         <span class="hero__mini-chart-title">NIFTY 50</span>
-                        <span class="hero__mini-chart-value positive" id="heroNiftyVal">22,456.80</span>
+                        <span class="hero__mini-chart-value positive" id="heroNiftyVal">—</span>
                     </div>
-                    <span class="hero__mini-chart-change positive" id="heroNiftyChange">+1.24%</span>
+                    <span class="hero__mini-chart-change positive" id="heroNiftyChange">—</span>
                     <canvas id="heroChartNifty" class="hero__mini-canvas"></canvas>
                 </div>
                 <div class="hero__mini-chart-card">
                     <div class="hero__mini-chart-header">
                         <span class="hero__mini-chart-title">SENSEX</span>
-                        <span class="hero__mini-chart-value positive" id="heroSensexVal">73,890.45</span>
+                        <span class="hero__mini-chart-value positive" id="heroSensexVal">—</span>
                     </div>
-                    <span class="hero__mini-chart-change positive" id="heroSensexChange">+0.98%</span>
+                    <span class="hero__mini-chart-change positive" id="heroSensexChange">—</span>
                     <canvas id="heroChartSensex" class="hero__mini-canvas"></canvas>
                 </div>
                 <div class="hero__mini-chart-card">
                     <div class="hero__mini-chart-header">
                         <span class="hero__mini-chart-title">BANK NIFTY</span>
-                        <span class="hero__mini-chart-value negative" id="heroBankNiftyVal">47,234.15</span>
+                        <span class="hero__mini-chart-value negative" id="heroBankNiftyVal">—</span>
                     </div>
-                    <span class="hero__mini-chart-change negative" id="heroBankNiftyChange">-0.42%</span>
+                    <span class="hero__mini-chart-change negative" id="heroBankNiftyChange">—</span>
                     <canvas id="heroChartBankNifty" class="hero__mini-canvas"></canvas>
                 </div>
             </div>
@@ -208,10 +209,10 @@
                     <p class="category-card__desc">Analyze 5000+ NSE & BSE listed stocks with technical indicators, fundamentals & peer comparison.</p>
                     <div class="category-card__stats">
                         <span class="category-card__stat">
-                            <span class="positive">▲ 2,841</span> advancing
+                            <span class="positive">▲ —</span> advancing
                         </span>
                         <span class="category-card__stat">
-                            <span class="negative">▼ 1,204</span> declining
+                            <span class="negative">▼ —</span> declining
                         </span>
                     </div>
                     <a href="analysis.html?cat=stocks" class="category-card__link">Explore Stocks →</a>
@@ -224,8 +225,8 @@
                     <h3 class="category-card__title">F&O</h3>
                     <p class="category-card__desc">Options chain, OI analysis, PCR ratios, max pain calculator & strategy builder for derivatives.</p>
                     <div class="category-card__stats">
-                        <span class="category-card__stat">PCR: <span class="positive">1.28</span></span>
-                        <span class="category-card__stat">Max Pain: <span>22,400</span></span>
+                        <span class="category-card__stat">PCR: <span>—</span></span>
+                        <span class="category-card__stat">Max Pain: <span>—</span></span>
                     </div>
                     <a href="analysis.html?cat=fno" class="category-card__link">Explore F&O →</a>
                 </div>
@@ -237,8 +238,8 @@
                     <h3 class="category-card__title">Mutual Funds</h3>
                     <p class="category-card__desc">Compare NAVs, analyze fund performance, SIP calculator & category-wise returns across AMCs.</p>
                     <div class="category-card__stats">
-                        <span class="category-card__stat">Top Fund: <span class="positive">+28.4%</span></span>
-                        <span class="category-card__stat">1Y Avg: <span class="positive">+18.2%</span></span>
+                        <span class="category-card__stat">Top Fund: <span>—</span></span>
+                        <span class="category-card__stat">1Y Avg: <span>—</span></span>
                     </div>
                     <a href="analysis.html?cat=mf" class="category-card__link">Explore MF →</a>
                 </div>
@@ -250,8 +251,8 @@
                     <h3 class="category-card__title">Crypto</h3>
                     <p class="category-card__desc">Track 200+ cryptocurrencies. On-chain analytics, sentiment analysis & correlation with traditional markets.</p>
                     <div class="category-card__stats">
-                        <span class="category-card__stat">BTC: <span class="positive">$67,240</span></span>
-                        <span class="category-card__stat">ETH: <span class="negative">$3,180</span></span>
+                        <span class="category-card__stat">BTC: <span>—</span></span>
+                        <span class="category-card__stat">ETH: <span>—</span></span>
                     </div>
                     <a href="analysis.html?cat=crypto" class="category-card__link">Explore Crypto →</a>
                 </div>
@@ -288,7 +289,7 @@
                         </tr>
                     </thead>
                     <tbody id="stocksTableBody">
-                        <!-- Populated by JS -->
+                        <tr><td colspan="7" style="text-align:center; padding:24px; color:var(--c-text-tertiary);">Loading…</td></tr>
                     </tbody>
                 </table>
             </div>

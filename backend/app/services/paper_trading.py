@@ -3,6 +3,7 @@ import itertools
 import json
 from datetime import datetime
 from typing import Callable, Dict, List, Optional, TypeVar
+from zoneinfo import ZoneInfo
 
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
@@ -41,6 +42,11 @@ def _ccy(symbol: str) -> str:
 
 def _fmt_qty(qty: float) -> str:
     return str(int(qty)) if float(qty).is_integer() else f"{qty:.8f}".rstrip("0")
+
+
+def _ist_time() -> str:
+    """Order-history display time in IST; the server clock is UTC."""
+    return datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%I:%M %p")
 
 
 class PaperTradingEngine:
@@ -145,7 +151,7 @@ class PaperTradingEngine:
 
         self.orders.insert(0, {
             "id": next(self._ids),
-            "time": datetime.utcnow().strftime("%I:%M %p"),
+            "time": _ist_time(),
             "side": side,
             "symbol": sym,
             "product": prod,
@@ -176,12 +182,15 @@ class PaperTradingEngine:
             if not self._limit_reached(order["side"], ltp, order["price"]):
                 still_pending.append(order)
                 continue
+            # Limit or better: if the price gapped past the limit, fill at the live price.
+            limit = order["price"]
+            fill_price = min(ltp, limit) if order["side"] == "BUY" else max(ltp, limit)
             try:
                 self._fill(order["symbol"], order["side"], order["product"], order["qty"],
-                           order["price"], status="EXECUTED", order_type="LIMIT")
+                           fill_price, status="EXECUTED", order_type="LIMIT")
             except ValueError as e:
                 self.orders.insert(0, {**order, "status": "REJECTED", "reason": str(e), "pnl": None,
-                                       "time": datetime.utcnow().strftime("%I:%M %p")})
+                                       "time": _ist_time()})
         self.pending_orders = still_pending
 
     # ----------------------------------------------------------------
@@ -262,7 +271,7 @@ class PaperTradingEngine:
 
         order = {
             "id": next(self._ids),
-            "time": datetime.utcnow().strftime("%I:%M %p"),
+            "time": _ist_time(),
             "side": side,
             "symbol": sym,
             "product": prod,
@@ -285,7 +294,7 @@ class PaperTradingEngine:
             if order["id"] == order_id:
                 self.pending_orders.remove(order)
                 self.orders.insert(0, {**order, "status": "CANCELLED", "pnl": None,
-                                       "time": datetime.utcnow().strftime("%I:%M %p")})
+                                       "time": _ist_time()})
                 return {"success": True, "message": f"Cancelled LIMIT {order['side']} {order['symbol']}"}
         raise ValueError(f"No pending order with id {order_id}")
 

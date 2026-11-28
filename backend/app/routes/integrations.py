@@ -1,10 +1,18 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from typing import Optional, Dict, Any
-from app.services.market_ingest import market_ingest
+from typing import Optional
+from app.services.market_ingest import market_ingest, KITE_TOKEN_RE
 from app.config import settings, is_configured
+from app.security import current_user_id
 
 router = APIRouter(prefix="/v1/integrations", tags=["Broker & Exchange Integrations"])
+
+
+def require_admin(user_id: str = Depends(current_user_id)) -> str:
+    """Broker sessions are server-wide, and sign-up is open: admins only."""
+    if user_id not in settings.admin_user_ids:
+        raise HTTPException(status_code=403, detail="Only the site administrator can do this.")
+    return user_id
 
 
 class TokenPayload(BaseModel):
@@ -44,7 +52,11 @@ async def get_kite_login_url():
     }
 
 @router.post("/kite/token")
-async def set_kite_token(payload: TokenPayload):
+async def set_kite_token(payload: TokenPayload, user_id: str = Depends(require_admin)):
+    token = payload.access_token or payload.request_token
+    # The access token is written into .env, so a newline here would inject config.
+    if token and not KITE_TOKEN_RE.fullmatch(token):
+        raise HTTPException(status_code=400, detail="Invalid Kite token format.")
     if payload.access_token:
         market_ingest.set_kite_access_token(payload.access_token)
         return {"success": True, "message": "Kite access token activated successfully"}
@@ -57,5 +69,5 @@ async def set_kite_token(payload: TokenPayload):
         raise HTTPException(status_code=400, detail="Must provide either request_token or access_token")
 
 @router.get("/binance/account")
-async def get_binance_account():
+async def get_binance_account(user_id: str = Depends(require_admin)):
     return market_ingest.get_binance_account_status()
