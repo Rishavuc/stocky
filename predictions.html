@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" href="data:,">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="AI-powered LSTM price estimates for stocks — forecast future movements with deep learning neural networks.">
     <title>LSTM Estimates — StockVista Analysis Platform</title>
@@ -381,28 +382,29 @@
             btn.disabled = true;
         }
 
+        let estimateError = null;
         if (window.apiClient) {
-            try {
-                const [pred, candles] = await Promise.all([
-                    window.apiClient.getEstimate(currentSymbol, currentHorizon, currentModel),
-                    window.apiClient.getCandlesStrict(currentSymbol, '1d', 30)
-                ]);
-                latestPredictionData = pred;
-                latestCandlesData = candles;
-                updateLivePrice(pred?.current_price, pred?.data_source);
-            } catch (e) {
-                console.warn('Estimate unavailable:', e.message);
-                latestPredictionData = null;
-                latestCandlesData = null;
-                updateLivePrice(null);
+            // Fetch independently: a failed estimate must not hide good candles.
+            const [predResult, candlesResult] = await Promise.allSettled([
+                window.apiClient.getEstimate(currentSymbol, currentHorizon, currentModel),
+                window.apiClient.getCandlesStrict(currentSymbol, '1d', 30)
+            ]);
+            latestPredictionData = predResult.status === 'fulfilled' ? predResult.value : null;
+            latestCandlesData = candlesResult.status === 'fulfilled' ? candlesResult.value : null;
+            if (predResult.status === 'rejected') {
+                estimateError = predResult.reason?.message || 'Estimate unavailable';
+                console.warn('Estimate unavailable:', estimateError);
             }
+            updateLivePrice(latestPredictionData?.current_price, latestPredictionData?.data_source);
         }
 
         if (btn) {
             btn.innerHTML = '<svg viewBox="0 0 20 20" fill="none" width="16" height="16"><polygon points="6,4 16,10 6,16" fill="currentColor"/></svg> Run Estimate';
             btn.disabled = false;
         }
-        if (subEl && latestPredictionData) {
+        if (subEl && estimateError) {
+            subEl.textContent = `Estimate unavailable: ${estimateError}`;
+        } else if (subEl && latestPredictionData) {
             subEl.textContent = `Model: ${currentModel.toUpperCase()} · Source: ${latestPredictionData.data_source || 'verified feed'} · Quantile Bounds`;
         }
 

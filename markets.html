@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
+    <link rel="icon" href="data:,">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Live market overview — Track NIFTY, SENSEX, global indices, crypto & sector performance in real-time.">
@@ -633,7 +634,7 @@
                     </button>
                     <button class="subdash-tab" data-subdash="stocks" id="tabSubdashStocks">
                         <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M3 17L8 10L12 14L17 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="6" r="1.5" fill="currentColor"/></svg>
-                        Indian Stocks <span class="subdash-tab-badge">Kite API</span>
+                        Indian Stocks <span class="subdash-tab-badge">NSE (delayed)</span>
                     </button>
                     <button class="subdash-tab" data-subdash="crypto" id="tabSubdashCrypto">
                         <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/><path d="M8 7H11C11.8 7 12.5 7.7 12.5 8.5C12.5 9.3 11.8 10 11 10H8V7Z" stroke="currentColor" stroke-width="1.2"/><path d="M8 10H11.5C12.3 10 13 10.7 13 11.5C13 12.3 12.3 13 11.5 13H8V10Z" stroke="currentColor" stroke-width="1.2"/><path d="M9.5 5.5V7M9.5 13V14.5M11.5 5.5V7M11.5 13V14.5" stroke="currentColor" stroke-width="1.2"/></svg>
@@ -655,7 +656,7 @@
                 <div class="subdash-view active" id="subdashViewOverview">
                     <!-- Major Indices -->
                     <div class="dash-grid dash-grid--4" id="majorIndicesGrid" style="margin-bottom: 24px;">
-                        <!-- Filled by JS -->
+                        <div style="grid-column:1/-1; font-size:12px; color:var(--c-text-tertiary);">Loading…</div>
                     </div>
 
                     <!-- Middle Row: Heatmap + Sectors -->
@@ -668,7 +669,7 @@
                                 </div>
                             </div>
                             <div class="heatmap-grid" id="heatmapGrid">
-                                <!-- Filled by JS -->
+                                <div style="font-size:12px;color:var(--c-text-tertiary);">Loading…</div>
                             </div>
                         </div>
 
@@ -677,12 +678,10 @@
                                 <div class="dash-card__title">Sector Performance</div>
                                 <div class="dash-tabs" id="sectorTimeTabs">
                                     <button class="dash-tab active" data-tab="1d">1D</button>
-                                    <button class="dash-tab" data-tab="1w">1W</button>
-                                    <button class="dash-tab" data-tab="1m">1M</button>
                                 </div>
                             </div>
                             <div id="sectorList">
-                                <!-- Filled by JS -->
+                                <div style="font-size:12px;color:var(--c-text-tertiary);">Loading…</div>
                             </div>
                         </div>
                     </div>
@@ -698,7 +697,7 @@
                                 <canvas id="breadthChart"></canvas>
                             </div>
                             <div id="breadthStats">
-                                <!-- Filled by JS -->
+                                <div style="font-size:12px;color:var(--c-text-tertiary);">Loading…</div>
                             </div>
                         </div>
 
@@ -708,7 +707,7 @@
                                 <span class="dash-card__subtitle">Cash segment (₹ Cr)</span>
                             </div>
                             <div class="fii-dii-grid" id="fiiDiiGrid">
-                                <!-- Filled by JS -->
+                                <div style="font-size:12px;color:var(--c-text-tertiary);">Loading…</div>
                             </div>
                             <div class="chart-area" style="height: 140px; margin-top: 16px;">
                                 <canvas id="fiiDiiChart"></canvas>
@@ -727,22 +726,15 @@
                             <div class="api-banner__icon">EQ</div>
                             <div>
                                 <div class="api-banner__title">
-                                    Zerodha Kite Connect v3 Integration
-                                    <span class="market-status market-status--open" style="font-size: 11px; padding: 2px 8px;">
-                                        <span class="market-status__dot"></span> Live Feed Active
-                                    </span>
+                                    Indian Equities
                                 </div>
                                 <div class="api-banner__desc">
-                                    Streaming real-time NSE/BSE quotes & historical candles via Kite API Key:
-                                    <span class="api-banner__key-pill">40fk01s422b5f4z9</span>
+                                    Market data: NSE via Yahoo Finance (delayed)
                                     • Segment: <span class="api-banner__key-pill">EQUITY_CASH</span>
                                 </div>
                             </div>
                         </div>
                         <div class="api-banner__actions">
-                            <a href="/kite/login" target="_blank" class="api-banner__btn">
-                                Authorize Kite Session
-                            </a>
                             <a href="https://kite.trade/docs/connect/v3/" target="_blank" class="api-banner__btn">
                                 ↗ API Docs
                             </a>
@@ -816,7 +808,7 @@
                             <tbody id="stocksCatalogBody">
                                 <tr>
                                     <td colspan="8" style="text-align:center; padding: 40px; color: var(--c-text-tertiary);">
-                                        Fetching live stock data from Zerodha Kite Connect API...
+                                        Loading NSE stocks (Yahoo Finance, delayed)…
                                     </td>
                                 </tr>
                             </tbody>
@@ -1233,7 +1225,7 @@
             if (stocksCatalogData.length > 0) return;
             const tbody = document.getElementById('stocksCatalogBody');
             if (tbody) {
-                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 40px; color: var(--c-text-tertiary);">Streaming real-time stocks from Zerodha Kite Connect API...</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 40px; color: var(--c-text-tertiary);">Loading NSE stocks (Yahoo Finance, delayed)…</td></tr>`;
             }
 
             if (window.apiClient && window.apiClient.getStocksCatalog) {
@@ -1275,7 +1267,7 @@
             const gainerEl = document.getElementById('kpiStocksTopGainer');
             const gainerSub = document.getElementById('kpiStocksTopGainerSub');
             if (gainerEl && topGainer) {
-                gainerEl.textContent = `+${topGainer.change_pct}%`;
+                gainerEl.textContent = `${topGainer.change_pct > 0 ? '+' : ''}${topGainer.change_pct}%`;
                 gainerSub.textContent = `${topGainer.symbol} (₹${topGainer.price.toLocaleString('en-IN')})`;
             }
 
@@ -1296,6 +1288,11 @@
             }
             if (advSub) advSub.textContent = `${adv} Advances • ${dec} Declines`;
         }
+
+        // Cell text shared by renderStocksTable and the live-tick patchRow.
+        function stockPriceText(s) { return `₹${s.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
+        function stockPctText(s) { return `${s.change >= 0 ? '+' : ''}${s.change_pct}%`; }
+        function stockChangeText(s) { return `${s.change >= 0 ? '+' : '-'}₹${Math.abs(s.change)}`; }
 
         function renderStocksTable() {
             const tbody = document.getElementById('stocksCatalogBody');
@@ -1342,7 +1339,7 @@
                 const canvasId = `stockSpark_${s.symbol}`;
 
                 return `
-                <tr>
+                <tr data-symbol="${s.symbol}">
                     <td>
                         <div class="asset-identity">
                             <div class="asset-identity__avatar">${s.symbol.substring(0, 2)}</div>
@@ -1358,15 +1355,11 @@
                         <div style="font-size: 11px; color: var(--c-text-tertiary); margin-top: 3px;">${s.exchange || 'NSE'} Cash</div>
                     </td>
                     <td>
-                        <div class="live-price-cell">₹${s.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                        <div class="live-price-cell" data-field="price">${stockPriceText(s)}</div>
                     </td>
                     <td>
-                        <div class="${isPos ? 'positive' : 'negative'}" style="font-family: var(--ff-mono); font-weight: 700; font-size: 14px;">
-                            ${isPos ? '+' : ''}${s.change_pct}%
-                        </div>
-                        <div style="font-size: 11px; color: var(--c-text-tertiary); font-family: var(--ff-mono);">
-                            ${isPos ? '+' : ''}₹${s.change}
-                        </div>
+                        <div class="${isPos ? 'positive' : 'negative'}" data-field="pct" style="font-family: var(--ff-mono); font-weight: 700; font-size: 14px;">${stockPctText(s)}</div>
+                        <div data-field="change" style="font-size: 11px; color: var(--c-text-tertiary); font-family: var(--ff-mono);">${stockChangeText(s)}</div>
                     </td>
                     <td>
                         <div class="high-low-bar">
@@ -1385,13 +1378,13 @@
                     </td>
                     <td>
                         <div class="action-btn-group">
-                            <a href="estimates.html?symbol=${s.symbol}" class="action-btn-sm action-btn-sm--primary" title="Run AI Estimate">
+                            <a href="estimates.html?symbol=${encodeURIComponent(s.symbol)}" class="action-btn-sm action-btn-sm--primary" title="Run AI Estimate">
                                 🔮 Estimate
                             </a>
-                            <a href="analysis.html?cat=${s.symbol}" class="action-btn-sm" title="Technical Analysis">
+                            <a href="analysis.html?symbol=${encodeURIComponent(s.symbol)}" class="action-btn-sm" title="Technical Analysis">
                                 Analyze
                             </a>
-                            <a href="mock-trading.html?symbol=${s.symbol}" class="action-btn-sm" title="Paper Trade">
+                            <a href="mock-trading.html?symbol=${encodeURIComponent(s.symbol)}" class="action-btn-sm" title="Paper Trade">
                                 Trade
                             </a>
                             <button class="action-btn-sm" data-watchlist-toggle="${s.symbol}" title="${window.Watchlist?.has(s.symbol) ? 'Remove from' : 'Add to'} watchlist">
@@ -1512,6 +1505,11 @@
             if (volEl) volEl.textContent = totalVol >= 1e9 ? `$${(totalVol / 1e9).toFixed(2)}B` : `$${(totalVol / 1e6).toFixed(2)}M`;
         }
 
+        // Cell text shared by renderCryptoTable and the live-tick patchRow.
+        function cryptoUsdText(c) { return `$${(c.price_usdt || c.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`; }
+        function cryptoInrText(c) { return c.price_inr ? `₹${c.price_inr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'; }
+        function cryptoPctText(c) { return `${c.change >= 0 ? '+' : ''}${c.change_pct}%`; }
+
         function renderCryptoTable() {
             const tbody = document.getElementById('cryptoCatalogBody');
             if (!tbody) return;
@@ -1565,7 +1563,7 @@
                     : 50;
 
                 return `
-                <tr>
+                <tr data-symbol="${c.symbol}">
                     <td>
                         <div class="asset-identity">
                             <div class="asset-identity__avatar" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b;">
@@ -1583,15 +1581,13 @@
                         <div style="font-size: 11px; color: var(--c-text-tertiary); margin-top: 3px;">Binance Spot</div>
                     </td>
                     <td>
-                        <div class="live-price-cell">$${(c.price_usdt || c.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</div>
+                        <div class="live-price-cell" data-field="price">${cryptoUsdText(c)}</div>
                     </td>
                     <td>
-                        <div class="live-price-cell" style="font-size: 13px; color: var(--c-text-secondary);">${c.price_inr ? `₹${c.price_inr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}</div>
+                        <div class="live-price-cell" data-field="inr" style="font-size: 13px; color: var(--c-text-secondary);">${cryptoInrText(c)}</div>
                     </td>
                     <td>
-                        <div class="${isPos ? 'positive' : 'negative'}" style="font-family: var(--ff-mono); font-weight: 700; font-size: 14px;">
-                            ${isPos ? '+' : ''}${c.change_pct}%
-                        </div>
+                        <div class="${isPos ? 'positive' : 'negative'}" data-field="pct" style="font-family: var(--ff-mono); font-weight: 700; font-size: 14px;">${cryptoPctText(c)}</div>
                     </td>
                     <td>
                         <div class="high-low-bar">
@@ -1610,13 +1606,13 @@
                     </td>
                     <td>
                         <div class="action-btn-group">
-                            <a href="estimates.html?symbol=${c.symbol}" class="action-btn-sm action-btn-sm--primary" title="Run AI Estimate">
+                            <a href="estimates.html?symbol=${encodeURIComponent(c.symbol)}" class="action-btn-sm action-btn-sm--primary" title="Run AI Estimate">
                                 🔮 Estimate
                             </a>
-                            <a href="analysis.html?cat=${c.symbol}" class="action-btn-sm" title="Technical Analysis">
+                            <a href="analysis.html?symbol=${encodeURIComponent(c.symbol)}" class="action-btn-sm" title="Technical Analysis">
                                 Analyze
                             </a>
-                            <a href="mock-trading.html?symbol=${c.symbol}" class="action-btn-sm" title="Paper Trade">
+                            <a href="mock-trading.html?symbol=${encodeURIComponent(c.symbol)}" class="action-btn-sm" title="Paper Trade">
                                 Trade
                             </a>
                             <button class="action-btn-sm" data-watchlist-toggle="${c.symbol}" title="${window.Watchlist?.has(c.symbol) ? 'Remove from' : 'Add to'} watchlist">
@@ -2116,7 +2112,7 @@
             const heatmapGrid = document.getElementById('heatmapGrid');
             if (!heatmapGrid || !quotes || quotes.length === 0) return;
             heatmapGrid.innerHTML = quotes.map(s => `
-                <div class="heatmap-cell" style="background: ${getHeatColor(s.change_pct)}; cursor:pointer;" onclick="window.location.href='estimates.html?symbol=${s.symbol}'" title="Click to estimate ${s.name || s.symbol}: ₹${s.price}">
+                <div class="heatmap-cell" style="background: ${getHeatColor(s.change_pct)}; cursor:pointer;" onclick="window.location.href='estimates.html?symbol=${encodeURIComponent(s.symbol)}'" title="Click to estimate ${s.name || s.symbol}: ₹${s.price}">
                     <div class="heatmap-cell__sym">${s.symbol}</div>
                     <div class="heatmap-cell__pct">${s.change_pct > 0 ? '+' : ''}${s.change_pct}%</div>
                 </div>
@@ -2146,7 +2142,8 @@
         }
 
         // Sectors
-        function renderSectors(tf = '1d') {
+        // The sectors API has no timeframe, so only the 1D tab is shown.
+        function renderSectors() {
             const sectorList = document.getElementById('sectorList');
             if (!sectorList) return;
             
@@ -2174,8 +2171,7 @@
             }
         }
 
-        renderSectors('1d');
-        initTabSwitcher('sectorTimeTabs', (tab) => renderSectors(tab));
+        renderSectors();
 
         // Market Breadth
         function loadMarketBreadth() {
@@ -2198,6 +2194,9 @@
                             ['#00d09c', '#f6465d', '#64748b']
                         );
                         window.marketBreadth = b;
+                    } else {
+                        const stats = document.getElementById('breadthStats');
+                        if (stats) stats.innerHTML = `<div style="font-size:12px;color:var(--c-text-tertiary);">Data unavailable right now.</div>`;
                     }
                 }).catch(() => {
                     const canvas = document.getElementById('breadthChart');
@@ -2304,15 +2303,30 @@
         // ========================================================
         // LIVE TICKS: apply authoritative provider quotes from WebSocket
         // ========================================================
+        // Patch one row's cells in place (same idea as renderIndices) so the row
+        // buttons are not recreated on every tick.
+        function patchRow(tbodyId, symbol, cells, isPos) {
+            const tbody = document.getElementById(tbodyId);
+            const row = tbody && tbody.querySelector(`tr[data-symbol="${symbol}"]`);
+            if (!row) return;
+            Object.entries(cells).forEach(([field, text]) => {
+                const el = row.querySelector(`[data-field="${field}"]`);
+                if (el) el.textContent = text;
+            });
+            const pct = row.querySelector('[data-field="pct"]');
+            if (pct) pct.className = isPos ? 'positive' : 'negative';
+        }
+
         function applyLiveTicks(ticks, type = 'TICK') {
             if (!Array.isArray(ticks) || !ticks.length) return;
             const bySymbol = new Map(ticks.map(q => [q.symbol, q]));
 
+            let stocksHit = false;
             if (stocksCatalogData.length) {
                 stocksCatalogData = stocksCatalogData.map(s => {
                     const q = bySymbol.get(s.symbol);
                     if (!q) return s;
-                    return {
+                    const next = {
                         ...s,
                         price: q.price,
                         change: q.change,
@@ -2322,18 +2336,21 @@
                         volume: q.volume,
                         source: q.source
                     };
+                    patchRow('stocksCatalogBody', next.symbol, { price: stockPriceText(next), pct: stockPctText(next), change: stockChangeText(next) }, next.change >= 0);
+                    stocksHit = true;
+                    return next;
                 });
-                updateStocksKPIs();
-                renderStocksTable();
+                if (stocksHit) updateStocksKPIs();
             }
 
+            let cryptoHit = false;
             if (cryptoCatalogData.length) {
                 cryptoCatalogData = cryptoCatalogData.map(c => {
                     const q = bySymbol.get(c.symbol);
                     if (!q) return c;
                     const isInr = c.quote === 'INR' || c.symbol.endsWith('INR');
                     const usdInr = fxRates.USD || (c.price_usdt && q.price && isInr ? q.price / c.price_usdt : 0);
-                    return {
+                    const next = {
                         ...c,
                         price: q.price,
                         price_usdt: isInr ? (usdInr ? q.price / usdInr : c.price_usdt) : q.price,
@@ -2345,15 +2362,19 @@
                         volume: q.volume,
                         source: q.source
                     };
+                    patchRow('cryptoCatalogBody', next.symbol, { price: cryptoUsdText(next), inr: cryptoInrText(next), pct: cryptoPctText(next) }, next.change >= 0);
+                    cryptoHit = true;
+                    return next;
                 });
-                updateCryptoKPIs();
-                renderCryptoTable();
+                if (cryptoHit) updateCryptoKPIs();
             }
 
+            let fxHit = false;
             if (currenciesCatalogData.length) {
                 currenciesCatalogData = currenciesCatalogData.map(fx => {
                     const q = bySymbol.get(fx.symbol);
                     if (!q) return fx;
+                    fxHit = true;
                     return {
                         ...fx,
                         price: q.price,
@@ -2363,8 +2384,10 @@
                         source: q.source
                     };
                 });
-                syncFxRates(currenciesCatalogData);
-                renderCurrenciesTable();
+                if (fxHit) {
+                    syncFxRates(currenciesCatalogData);
+                    renderCurrenciesTable();
+                }
             }
 
             if (regionIndicesData.length) {

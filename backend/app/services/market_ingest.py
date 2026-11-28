@@ -333,7 +333,7 @@ class MarketIngestService:
             return self._quote_cache[cache_key]
 
         try:
-            url = f"https://api.binance.com/api/v3/ticker/24hr?symbol={pair}"
+            url = f"{settings.BINANCE_DATA_URL}/api/v3/ticker/24hr?symbol={pair}"
             headers = {}
             if self.binance_key:
                 headers["X-MBX-APIKEY"] = self.binance_key
@@ -361,7 +361,7 @@ class MarketIngestService:
         b_interval = binance_interval_map.get(interval, "1d")
 
         try:
-            url = f"https://api.binance.com/api/v3/klines?symbol={pair}&interval={b_interval}&limit={limit}"
+            url = f"{settings.BINANCE_DATA_URL}/api/v3/klines?symbol={pair}&interval={b_interval}&limit={limit}"
             headers = {}
             if self.binance_key:
                 headers["X-MBX-APIKEY"] = self.binance_key
@@ -1007,6 +1007,12 @@ class MarketIngestService:
     def get_all_quotes(self) -> List[QuoteResponse]:
         syms = list(INDIAN_STOCKS_MAP.keys()) + ["BTCINR", "ETHINR", "SOLINR"] + list(self._dynamic_symbols.keys())
         syms = list(dict.fromkeys(syms))
+        # Warm the stock batch and the crypto tickers in parallel so a cold
+        # call waits for the slowest feed, not the sum of them.
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            pool.submit(self.fetch_yfinance_universe_batch)
+            for s in ("BTCINR", "ETHINR", "SOLINR"):
+                pool.submit(self.fetch_binance_ticker, CRYPTO_MAP[s]["pair"])
         res = []
         for s in syms:
             q = self.get_quote(s)

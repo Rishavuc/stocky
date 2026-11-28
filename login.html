@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" href="data:,">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Sign In to StockVista Analysis Platform — Access your real-time stocks, crypto, F&O, LSTM estimates, and mock trading terminal.">
     <title>Sign In & Register — StockVista Analysis Platform</title>
@@ -708,42 +709,29 @@
                     window.location.href = getRedirectTarget();
                 }, 600);
             } else {
-                showAlert('Demo login notice: Launching in guest sandbox mode.', true);
-                window.apiClient.setAuthSession('demo_token', {
-                    name: 'Demo Trader',
-                    email: 'demo@investorseye.com',
-                    plan: 'Institutional Alpha',
-                    avatar: 'DT'
-                });
-                setTimeout(() => window.location.href = getRedirectTarget(), 600);
+                showDemoLoginError();
             }
         } catch (e) {
-            window.apiClient.setAuthSession('demo_token', {
-                name: 'Demo Trader',
-                email: 'demo@investorseye.com',
-                plan: 'Institutional Alpha',
-                avatar: 'DT'
-            });
-            showAlert('✓ Sandbox authenticated! Redirecting...', true);
-            setTimeout(() => window.location.href = getRedirectTarget(), 600);
+            showDemoLoginError();
         }
     }
 
+    function showDemoLoginError() {
+        showAlert('Demo login failed. The demo account could not be signed in right now, please try again in a moment.');
+        const demoBtn = document.getElementById('btnDemoLogin');
+        demoBtn.disabled = false;
+        demoBtn.innerHTML = `<span>1-click demo login (₹10,00,000 Portfolio)</span>`;
+    }
+
     function handleBinanceQuickLogin() {
-        showAlert('✓ Binance live feeds verified with SPOT credentials. Redirecting to crypto analysis...', true);
+        showAlert('Opening crypto analysis...', true);
         setTimeout(() => {
             window.location.href = 'analysis.html?cat=crypto';
         }, 600);
     }
 
     function handleForgotPassword() {
-        const email = document.getElementById('loginUsername').value.trim();
-        if (!email) {
-            showAlert('Enter your email address in the field above to receive a reset link.');
-            document.getElementById('loginUsername').focus();
-        } else {
-            showAlert(`Password reset link sent to ${email}. Check your inbox!`, true);
-        }
+        showAlert('Password reset is not available yet. Please contact the team to reset your password.');
     }
 
     // ---------- Google Sign-In ----------

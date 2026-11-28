@@ -54,6 +54,9 @@ class Settings(BaseSettings):
 
     BINANCE_API_KEY: Optional[str] = None
     BINANCE_API_SECRET: Optional[str] = None
+    # Public market data (ticker, klines). api.binance.com geo-blocks US hosts
+    # such as Render oregon, so default to Binance's public data mirror.
+    BINANCE_DATA_URL: str = "https://data-api.binance.vision"
 
     UPSTOX_API_KEY: Optional[str] = None
     UPSTOX_API_SECRET: Optional[str] = None
