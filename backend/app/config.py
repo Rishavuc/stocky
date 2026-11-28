@@ -20,6 +20,15 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     APP_HOST: str = "0.0.0.0"
     APP_PORT: int = 8000
+
+    # Render only hosts the API (Vercel hosts the frontend), so only serve
+    # the HTML/CSS/JS from this process when running locally.
+    SERVE_FRONTEND: bool = not os.getenv("RENDER")
+    # Browser origins allowed to call the API (CORS).
+    FRONTEND_URL: str = "https://stockvista-analysis-platform.vercel.app"
+    CORS_ORIGINS: str = ""  # extra comma-separated origins
+    # Comma-separated user ids allowed to change server-wide broker sessions.
+    ADMIN_USER_IDS: str = ""
     
     # Database
     DATABASE_URL: str = "sqlite+aiosqlite:///./investors_eye.db"
@@ -55,5 +64,15 @@ class Settings(BaseSettings):
     class Config:
         env_file = str(ENV_FILE)
         extra = "allow"
+
+    @property
+    def admin_user_ids(self) -> set:
+        return {u.strip() for u in self.ADMIN_USER_IDS.split(",") if u.strip()}
+
+    @property
+    def cors_origins(self) -> list:
+        extra = [o.strip().rstrip("/") for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        local = [f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (8000, 3000, 5500, 5173)]
+        return [self.FRONTEND_URL.rstrip("/")] + extra + local
 
 settings = Settings()

@@ -70,6 +70,9 @@ CURRENCIES_MAP = {
 # verified Frankfurter FX feed via ``get_usd_inr_rate``.
 USD_INR_RATE = 86.85
 
+# Kite request/access tokens are plain alphanumeric strings.
+KITE_TOKEN_RE = re.compile(r"[A-Za-z0-9]{8,128}")
+
 # Verified INR crosses exposed by the Frankfurter ECB feed.
 FOREX_META = {
     "USD": {"symbol": "USDINR", "pair": "USD/INR", "name": "US Dollar / Indian Rupee", "scale": 1.0},
@@ -419,6 +422,8 @@ class MarketIngestService:
 
     def set_kite_access_token(self, access_token: str):
         """Set active Kite access token and persist to .env"""
+        if not KITE_TOKEN_RE.fullmatch(access_token or ""):
+            raise ValueError("Invalid Kite access token format")
         self.kite_access_token = access_token
         if self.kite_client:
             try:
@@ -815,7 +820,7 @@ class MarketIngestService:
                 vol = float(b_data["volume"])
 
                 is_inr = sym.endswith("INR") or (info and info["quote"] == "INR")
-                multiplier = USD_INR_RATE if is_inr else 1.0
+                multiplier = self.usd_inr_or_fallback() if is_inr else 1.0
 
                 price = round(usdt_price * multiplier, 2)
                 high = round(high_usdt * multiplier, 2)
@@ -919,14 +924,15 @@ class MarketIngestService:
                 is_inr = sym.endswith("INR") or (info and info["quote"] == "INR")
                 if is_inr:
                     # Convert USDT to INR
+                    fx = self.usd_inr_or_fallback()
                     inr_candles = []
                     for c in b_candles:
                         inr_candles.append(CandleResponse(
                             time=c.time,
-                            open=round(c.open * USD_INR_RATE, 2),
-                            high=round(c.high * USD_INR_RATE, 2),
-                            low=round(c.low * USD_INR_RATE, 2),
-                            close=round(c.close * USD_INR_RATE, 2),
+                            open=round(c.open * fx, 2),
+                            high=round(c.high * fx, 2),
+                            low=round(c.low * fx, 2),
+                            close=round(c.close * fx, 2),
                             volume=c.volume,
                             source="binance_live",
                         ))
@@ -1204,18 +1210,19 @@ class MarketIngestService:
         return [dict(x) for x in rows]
 
     def get_usd_inr_rate(self) -> Optional[float]:
-        """Return a verified USD/INR rate from FX or Binance cross-rates."""
+        """Return a verified USD/INR rate from the FX feed, else None.
+
+        No BTCINR / BTCUSDT fallback: BTCINR is itself BTCUSDT times this
+        rate, so that would be circular.
+        """
         for row in self.get_currencies_catalog():
             if row.get("symbol") == "USDINR" and row.get("price"):
                 return float(row["price"])
-        try:
-            inr = self.get_quote("BTCINR")
-            usdt = self.get_quote("BTCUSDT")
-            if inr and usdt and usdt.price and not inr.is_synthetic and not usdt.is_synthetic:
-                return float(inr.price) / float(usdt.price)
-        except Exception:
-            pass
         return None
+
+    def usd_inr_or_fallback(self) -> float:
+        """Live USD/INR for conversions, else the fixed USD_INR_RATE."""
+        return self.get_usd_inr_rate() or USD_INR_RATE
 
     def _fetch_mutual_fund(self, code: int) -> Optional[Dict[str, Any]]:
         try:
@@ -1467,7 +1474,7 @@ class MarketIngestService:
     def get_crypto_catalog(self) -> List[Dict[str, Any]]:
         """Return all crypto pairs available on Binance API key with live USDT & INR metrics"""
         results = []
-        usd_inr = self.get_usd_inr_rate()
+        usd_inr = self.usd_inr_or_fallback()
         for sym, meta in CRYPTO_MAP.items():
             q = self.get_quote(sym)
             is_inr = sym.endswith("INR") or meta.get("quote") == "INR"

@@ -571,7 +571,8 @@ class LSTMPredictionEngine:
 
         avg_correct = float(np.mean(correct_moves)) if correct_moves else 0.0
         avg_wrong = float(np.mean(wrong_moves)) if wrong_moves else 0.0
-        win_loss = round(avg_correct / avg_wrong, 2) if avg_wrong > 0 else float(max(1.0, len(correct_moves)))
+        # No wrong calls means the ratio is undefined (it used to report the win count).
+        win_loss = round(avg_correct / avg_wrong, 2) if avg_wrong > 0 else None
 
         strat = np.array(strat_returns, dtype=np.float64)
         if len(strat) > 1 and np.std(strat) > 0:
@@ -604,17 +605,20 @@ class LSTMPredictionEngine:
         }
 
     def _confidence(self, metrics: Dict[str, Any]) -> float:
+        """0-100, where 50 means "no better than a coin flip".
+
+        Built only from the measured edge: directional accuracy above 50% and
+        error versus the naive last-value baseline. Price-level R^2 is left
+        out because it is high for any forecast that hugs the last price.
+        """
         dir_acc = metrics.get("directional_accuracy_pct")
         improvement = metrics.get("improvement_over_baseline_pct")
-        r2 = metrics.get("r2_score")
         if dir_acc is None:
-            return 55.0
-        score = 50.0 + 0.35 * float(dir_acc)
+            return 50.0
+        score = 50.0 + max(-25.0, min(30.0, float(dir_acc) - 50.0))
         if improvement is not None:
-            score += max(-5.0, min(8.0, float(improvement) * 0.2))
-        if r2 is not None:
-            score += max(-3.0, min(5.0, float(r2) * 5.0))
-        return round(max(50.0, min(97.0, score)), 1)
+            score += max(-10.0, min(8.0, float(improvement) * 0.5))
+        return round(max(5.0, min(95.0, score)), 1)
 
 
 ml_service = LSTMPredictionEngine()
