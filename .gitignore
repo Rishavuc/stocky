@@ -48,3 +48,6 @@ Thumbs.db
 *.pdf
 .vercel/
 .env.local
+
+# Local database backups
+backups/

@@ -158,3 +158,44 @@ Then run the backend and open `http://localhost:8000/`. Leave
   the last verified anchor and labels it as closed; simulated ticks do not move.
 - Do not claim production verification until the user has redeployed Render and
   Vercel and confirmed the checks above.
+
+## Before 2026-12-29: free Postgres expiry
+
+The free Render PostgreSQL database expires on 2026-12-29. After that date the
+data is gone. Pick one option before then:
+
+1. **Upgrade in place (simplest).** In Render, open the database and change its
+   plan to a paid instance type. The connection string stays the same, so the
+   `stockvista-api` service needs no changes.
+2. **Back up and move to a new database.**
+   - Copy the database's External Database URL from Render.
+   - Run `DATABASE_URL='<external url>' tools/backup_postgres.sh`. It writes
+     `backups/stockvista-YYYYmmdd-HHMMSS.dump` (ignored by git) and prints the
+     matching `pg_restore` command. It needs `pg_dump` and `pg_restore`
+     (`brew install libpq` on macOS).
+   - Create the new database, then run the printed `pg_restore` command with
+     `NEW_DATABASE_URL` set to its external URL.
+   - Set `DATABASE_URL` on the `stockvista-api` service to the new database's
+     internal URL and redeploy. Check `/health` and log in with a known user.
+
+Take a backup with the script either way, so there is a copy before any change.
+
+## Keeping alerts alive
+
+The alert worker runs inside the web process, so it stops when the free Render
+instance sleeps after about 15 minutes without traffic.
+`.github/workflows/keep-alive.yml` calls `/health` every 10 minutes to keep it
+awake. It uses `https://stockvista-api.onrender.com` unless the repo variable
+`BACKEND_URL` is set, and the job fails if `/health` does not return 200.
+Run it by hand from the Actions tab with "Run workflow".
+
+Limits:
+
+- It is best-effort. GitHub can delay scheduled runs, so short sleeps can
+  still happen.
+- Render free gives 750 instance hours per month. That covers one always-on
+  service, not two.
+- GitHub may disable scheduled workflows after 60 days with no repo activity.
+  Re-enable it from the Actions tab.
+- The real fix is a paid always-on instance, or moving the worker to a Render
+  background worker.
