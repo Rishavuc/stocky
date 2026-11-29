@@ -31,6 +31,9 @@
         .prediction-form__input:focus, .prediction-form__select:focus { border-color: var(--c-accent); box-shadow: 0 0 0 3px var(--c-accent-dim); }
         .prediction-form__select option { background: var(--c-bg-secondary); color: var(--c-text-primary); }
 
+        .prediction-error { margin-bottom: 28px; padding: 14px 16px; border: 1px solid var(--c-negative); border-radius: var(--r-sm); background: var(--c-negative-bg); color: var(--c-negative); font-size: 13px; font-weight: 600; }
+        .prediction-error[hidden] { display: none; }
+
         .prediction-result { margin-bottom: 28px; }
         .prediction-result__chart-wrap { background: var(--c-bg-card); border: 1px solid var(--c-border); border-radius: var(--r-lg); padding: 24px; }
         .prediction-result__legend { display: flex; gap: 24px; margin-top: 16px; font-size: 13px; color: var(--c-text-secondary); }
@@ -73,7 +76,7 @@
                 <div class="sidebar__section-label">Main</div>
                 <a href="markets.html" class="sidebar__link"><span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 17L8 10L12 14L17 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Markets</a>
                 <a href="analysis.html" class="sidebar__link"><span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="10" width="3" height="7" rx="1" fill="currentColor" opacity="0.5"/><rect x="8.5" y="6" width="3" height="11" rx="1" fill="currentColor" opacity="0.75"/><rect x="14" y="3" width="3" height="14" rx="1" fill="currentColor"/></svg></span>Analysis</a>
-                <a href="estimates.html" class="sidebar__link active"><span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 15L8 8L12 12L15 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M15 7L17 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 2"/><circle cx="17" cy="5" r="1.5" fill="currentColor"/></svg></span>Estimates<span class="sidebar__link-badge">AI</span></a>
+                <a href="predictions.html" class="sidebar__link active"><span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 15L8 8L12 12L15 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M15 7L17 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 2"/><circle cx="17" cy="5" r="1.5" fill="currentColor"/></svg></span>Forecasts<span class="sidebar__link-badge">AI</span></a>
                 <a href="mock-trading.html" class="sidebar__link"><span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 8H17" stroke="currentColor" stroke-width="1" opacity="0.3"/><text x="10" y="14" text-anchor="middle" fill="currentColor" font-size="6" font-weight="700">MOCK</text></svg></span>Mock Trading<span class="sidebar__link-badge--new sidebar__link-badge">New</span></a>
                 <a href="courses.html" class="sidebar__link"><span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M2 7L10 3L18 7L10 11Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 8.5V14C5 14 7 16 10 16C13 16 15 14 15 14V8.5" stroke="currentColor" stroke-width="1.5"/></svg></span>Learn</a>
                 <div class="sidebar__section-label">Quick Tools</div>
@@ -122,12 +125,12 @@
                     <div class="prediction-hero__left">
                         <div class="prediction-hero__badge">LSTM estimates</div>
                         <h1 class="prediction-hero__title">LSTM Price Estimates</h1>
-                        <p class="prediction-hero__desc">Our multi-layer LSTM neural network analyzes years of historical price data, volume patterns, and technical indicators to forecast future stock movements. Historical validation accuracy typically falls in the 55–65% band; per-symbol results are shown in the scorecard.</p>
+                        <p class="prediction-hero__desc">Our multi-layer LSTM neural network analyzes historical price data to forecast future movements. Historical validation results are shown per symbol; forecasts are statistical estimates, not trade certainty.</p>
                     </div>
                     <div class="prediction-hero__right">
                         <div class="prediction-hero__stat">
-                            <div class="prediction-hero__stat-val">55–65%</div>
-                            <div class="prediction-hero__stat-label">Accuracy Band</div>
+                            <div class="prediction-hero__stat-val">WALK-FORWARD</div>
+                            <div class="prediction-hero__stat-label">Validation</div>
                         </div>
                         <div class="prediction-hero__stat">
                             <div class="prediction-hero__stat-val">3–30D</div>
@@ -138,7 +141,7 @@
                             <div class="prediction-hero__stat-label">Quantile Band</div>
                         </div>
                         <div class="prediction-hero__stat">
-                            <div class="prediction-hero__stat-val" style="color:var(--c-purple);">116</div>
+                            <div class="prediction-hero__stat-val" id="stocksCovered" style="color:var(--c-purple);">—</div>
                             <div class="prediction-hero__stat-label">Stocks Covered</div>
                         </div>
                     </div>
@@ -182,6 +185,8 @@
                         <button type="button" class="quick-chip" onclick="setSymbol('ETHUSDT')">ETH / USDT</button>
                     </div>
                 </div>
+
+                <div id="predictionError" class="prediction-error" role="alert" hidden></div>
 
                 <!-- Estimate Chart -->
                 <div class="prediction-result fade-in stagger-2">
@@ -236,33 +241,33 @@
                         </div>
                         <div class="confidence-meter" style="margin-bottom: 20px;">
                             <span class="confidence-meter__label">Overall Confidence</span>
-                            <div class="confidence-meter__bar"><div class="confidence-meter__fill" style="width: 88%;"></div></div>
-                            <span class="confidence-meter__value">88%</span>
+                            <div class="confidence-meter__bar"><div class="confidence-meter__fill" style="width: 0%;"></div></div>
+                            <span class="confidence-meter__value">—</span>
                         </div>
                         <div class="model-info-grid">
                             <div class="model-info-item">
                                 <div class="model-info-item__label">RMSE</div>
-                                <div class="model-info-item__value" style="color:var(--c-accent);">18.4</div>
+                                <div class="model-info-item__value" style="color:var(--c-accent);">—</div>
                             </div>
                             <div class="model-info-item">
                                 <div class="model-info-item__label">MAE</div>
-                                <div class="model-info-item__value" style="color:var(--c-blue);">12.7</div>
+                                <div class="model-info-item__value" style="color:var(--c-blue);">—</div>
                             </div>
                             <div class="model-info-item">
                                 <div class="model-info-item__label">R² Score</div>
-                                <div class="model-info-item__value" style="color:var(--c-purple);">0.94</div>
+                                <div class="model-info-item__value" style="color:var(--c-purple);">—</div>
                             </div>
                             <div class="model-info-item">
                                 <div class="model-info-item__label">Training Data</div>
-                                <div class="model-info-item__value" style="font-size:14px;">5 Years</div>
+                                <div class="model-info-item__value" style="font-size:14px;">—</div>
                             </div>
                             <div class="model-info-item">
                                 <div class="model-info-item__label">Features</div>
-                                <div class="model-info-item__value" style="font-size:14px;">OHLCV+TI</div>
+                                <div class="model-info-item__value" style="font-size:14px;">—</div>
                             </div>
                             <div class="model-info-item">
                                 <div class="model-info-item__label">Epochs</div>
-                                <div class="model-info-item__value">100</div>
+                                <div class="model-info-item__value">—</div>
                             </div>
                         </div>
                         <div class="chart-area" style="height: 140px; margin-top: 20px;"><canvas id="accuracyChart"></canvas></div>
@@ -316,7 +321,15 @@
         const setup = canvasSetup('accuracyChart');
         if (!setup) return;
         const { ctx, w, h } = setup;
-        const pct = Math.max(0, Math.min(100, Number(score) || 0));
+        const numericScore = Number(score);
+        if (!Number.isFinite(numericScore)) {
+            ctx.fillStyle = '#c4b5fd';
+            ctx.font = '700 13px Manrope, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Confidence not validated', w / 2, h / 2);
+            return;
+        }
+        const pct = Math.max(0, Math.min(100, numericScore));
         const y = h / 2 - 16;
         const barW = w - 130;
         ctx.fillStyle = 'rgba(255,255,255,0.06)';
@@ -349,6 +362,18 @@
         el.textContent = `Live price: ${prefix}${Number(price).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${source ? ` · ${source}` : ''}`;
     }
 
+    function showPredictionError(message) {
+        const el = document.getElementById('predictionError');
+        if (!el) return;
+        if (!message) {
+            el.hidden = true;
+            el.textContent = '';
+            return;
+        }
+        el.hidden = false;
+        el.textContent = message;
+    }
+
     function setSymbol(sym) {
         currentSymbol = sym.toUpperCase();
         const input = document.getElementById('predStockInput');
@@ -366,7 +391,10 @@
         const periodSelect = document.getElementById('predPeriodSelect');
         const modelSelect = document.getElementById('predModelSelect');
 
-        if (input) currentSymbol = input.value.trim().toUpperCase() || 'RELIANCE';
+        if (input) {
+            const rawSymbol = input.value.trim().toUpperCase();
+            if (rawSymbol) currentSymbol = rawSymbol;
+        }
         if (periodSelect) currentHorizon = parseInt(periodSelect.value) || 7;
         if (modelSelect) currentModel = modelSelect.value || 'lstm';
 
@@ -380,8 +408,14 @@
             btn.innerHTML = '⏳ Model Running...';
             btn.disabled = true;
         }
+        showPredictionError('');
 
-        if (window.apiClient) {
+        if (!window.apiClient) {
+            showPredictionError('Forecast service unavailable. No estimates are shown.');
+            latestPredictionData = null;
+            latestCandlesData = null;
+            updateLivePrice(null);
+        } else {
             try {
                 const [pred, candles] = await Promise.all([
                     window.apiClient.getEstimate(currentSymbol, currentHorizon, currentModel),
@@ -392,9 +426,11 @@
                 updateLivePrice(pred?.current_price, pred?.data_source);
             } catch (e) {
                 console.warn('Estimate unavailable:', e.message);
+                showPredictionError(`Forecast unavailable: ${e.message || 'The service did not return a valid estimate.'}`);
                 latestPredictionData = null;
                 latestCandlesData = null;
                 updateLivePrice(null);
+                updateModelMetrics();
             }
         }
 
@@ -560,16 +596,20 @@
                 || (latestCandlesData && latestCandlesData.length > 0
                     ? latestCandlesData[latestCandlesData.length - 1].close
                     : pts[0].predicted);
-            const baseConfidence = latestPredictionData?.confidence_score || 70;
+            const baseConfidence = Number(latestPredictionData?.confidence_score);
 
             tbody.innerHTML = pts.map((p, idx) => {
+                const confidence = Number.isFinite(baseConfidence)
+                    ? Math.max(0, Math.min(100, Math.round(baseConfidence - idx * 1.5)))
+                    : null;
                 const pct = (((p.predicted - baseClose) / baseClose) * 100);
-                const confidence = Math.max(50, Math.round(baseConfidence - idx * 1.5));
+                const confidenceWidth = confidence == null ? '0%' : `${confidence}%`;
+                const confidenceLabel = confidence == null ? '—' : `${confidence}%`;
                 return `<tr>
                     <td>${p.day} <span class="predicted-tag">${currentModel.toUpperCase()}</span></td>
                     <td style="font-family:var(--ff-mono); font-weight:600;">${prefix}${p.predicted.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                     <td class="${pct >= 0 ? 'positive' : 'negative'}" style="font-family:var(--ff-mono); font-weight:600;">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</td>
-                    <td><div style="display:flex;align-items:center;gap:8px;"><div class="progress-bar" style="flex:1;"><div class="progress-bar__fill progress-bar__fill--green" style="width:${confidence}%"></div></div><span style="font-family:var(--ff-mono);font-size:12px;font-weight:600;">${confidence}%</span></div></td>
+                    <td><div style="display:flex;align-items:center;gap:8px;"><div class="progress-bar" style="flex:1;"><div class="progress-bar__fill progress-bar__fill--green" style="width:${confidenceWidth}"></div></div><span style="font-family:var(--ff-mono);font-size:12px;font-weight:600;">${confidenceLabel}</span></div></td>
                 </tr>`;
             }).join('');
         } else {
@@ -593,10 +633,12 @@
         }
         const meterFill = document.querySelector('.confidence-meter__fill');
         const meterValue = document.querySelector('.confidence-meter__value');
-        const score = latestPredictionData ? Math.round(latestPredictionData.confidence_score || 0) : 0;
-        if (meterFill) meterFill.style.width = `${score}%`;
-        if (meterValue) meterValue.textContent = latestPredictionData ? `${score}%` : '—';
-        drawScoreGauge(score);
+        const rawScore = latestPredictionData?.confidence_score;
+        const score = Number(rawScore);
+        const hasScore = Number.isFinite(score);
+        if (meterFill) meterFill.style.width = hasScore ? `${Math.round(score)}%` : '0%';
+        if (meterValue) meterValue.textContent = hasScore ? `${Math.round(score)}%` : 'Not validated';
+        drawScoreGauge(hasScore ? Math.round(score) : null);
     }
 
     // Export CSV
@@ -766,12 +808,22 @@
             });
         }
 
-        // Live price strip follows the verified WebSocket feed.
+        // Live price strip follows verified feed data only.
         if (window.apiClient) {
             window.apiClient.onTick((ticks) => {
-                const tick = (ticks || []).find(t => t.symbol === currentSymbol);
+                const tick = (ticks || []).find(t => t.symbol === currentSymbol &&
+                    !t.is_simulated && !t.simulated && t.tick_source !== 'simulated_live');
                 if (tick) updateLivePrice(tick.price, tick.source);
             });
+            const covered = document.getElementById('stocksCovered');
+            if (covered) {
+                window.apiClient.getStocksCatalog().then(list => {
+                    covered.textContent = Array.isArray(list) ? String(list.length) : '—';
+                }).catch(() => { covered.textContent = '—'; });
+            }
+        } else {
+            const covered = document.getElementById('stocksCovered');
+            if (covered) covered.textContent = '—';
         }
     });
     </script>

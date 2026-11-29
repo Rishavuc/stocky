@@ -5,26 +5,24 @@
 document.addEventListener('DOMContentLoaded', () => {
 
     // ===== TICKER DATA =====
-    const tickerData = [
-        { name: 'NIFTY 50', value: '22,456.80', change: '+1.24%', positive: true },
-        { name: 'SENSEX', value: '73,890.45', change: '+0.98%', positive: true },
-        { name: 'BANK NIFTY', value: '47,234.15', change: '-0.42%', positive: false },
-        { name: 'NIFTY IT', value: '34,567.20', change: '+2.15%', positive: true },
-        { name: 'NIFTY FIN', value: '20,890.30', change: '+0.76%', positive: true },
-        { name: 'MIDCAP 50', value: '13,456.90', change: '-0.31%', positive: false },
-        { name: 'GOLD', value: '₹62,450', change: '+0.85%', positive: true },
-        { name: 'USD/INR', value: '83.24', change: '-0.12%', positive: false },
-        { name: 'CRUDE OIL', value: '$78.90', change: '-1.45%', positive: false },
-        { name: 'BTC/USD', value: '$67,240', change: '+3.21%', positive: true },
-        { name: 'ETH/USD', value: '$3,180', change: '-0.85%', positive: false },
-        { name: 'NIFTY PHARMA', value: '17,892.45', change: '+1.56%', positive: true },
-    ];
+    // Quotes are filled only from the backend; no sample prices are shown.
+    const tickerData = [];
+
+    const formatTickerChange = (pct) => {
+        const value = Number(pct);
+        if (!Number.isFinite(value)) return '';
+        return `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
+    };
 
     function initTicker() {
         const track = document.getElementById('tickerTrack');
         if (!track) return;
 
         const renderTrack = () => {
+            if (!tickerData.length) {
+                track.innerHTML = '<div class="ticker-item"><span class="ticker-item__name">Market feed</span><span>Live quotes unavailable</span></div>';
+                return;
+            }
             const itemsHTML = tickerData.map(item => `
                 <div class="ticker-item">
                     <span class="ticker-item__name">${item.name}</span>
@@ -37,41 +35,40 @@ document.addEventListener('DOMContentLoaded', () => {
 
         renderTrack();
 
-        // Hydrate ticker with real live Binance & NSE data
         if (window.apiClient) {
             Promise.all([
                 window.apiClient.getIndices(),
                 window.apiClient.getQuote('BTCUSDT'),
                 window.apiClient.getQuote('ETHUSDT')
             ]).then(([indices, btc, eth]) => {
-                if (indices && indices.length > 0) {
-                    indices.forEach(idx => {
-                        const target = tickerData.find(t => t.name === idx.name);
-                        if (target) {
-                            target.value = idx.value.toLocaleString('en-IN');
-                            target.change = (idx.change_pct > 0 ? '+' : '') + idx.change_pct + '%';
-                            target.positive = idx.positive;
-                        }
+                tickerData.length = 0;
+                (Array.isArray(indices) ? indices : []).forEach(idx => {
+                    const value = Number(idx && idx.value);
+                    if (!idx || !Number.isFinite(value)) return;
+                    const pct = Number(idx.change_pct);
+                    tickerData.push({
+                        name: idx.name || 'Index',
+                        value: value.toLocaleString('en-IN', { maximumFractionDigits: 2 }),
+                        change: formatTickerChange(pct),
+                        positive: Number.isFinite(pct) ? pct >= 0 : true
                     });
-                }
-                if (btc) {
-                    const btcTarget = tickerData.find(t => t.name.includes('BTC'));
-                    if (btcTarget) {
-                        btcTarget.value = '$' + btc.price.toLocaleString('en-IN');
-                        btcTarget.change = (btc.change_pct > 0 ? '+' : '') + btc.change_pct + '%';
-                        btcTarget.positive = btc.change >= 0;
-                    }
-                }
-                if (eth) {
-                    const ethTarget = tickerData.find(t => t.name.includes('ETH'));
-                    if (ethTarget) {
-                        ethTarget.value = '$' + eth.price.toLocaleString('en-IN');
-                        ethTarget.change = (eth.change_pct > 0 ? '+' : '') + eth.change_pct + '%';
-                        ethTarget.positive = eth.change >= 0;
-                    }
-                }
+                });
+                [['BTC/USD', btc], ['ETH/USD', eth]].forEach(([name, quote]) => {
+                    const price = Number(quote && quote.price);
+                    if (!Number.isFinite(price) || price <= 0) return;
+                    const pct = Number(quote.change_pct);
+                    tickerData.push({
+                        name,
+                        value: '$' + price.toLocaleString('en-IN', { maximumFractionDigits: 2 }),
+                        change: formatTickerChange(pct),
+                        positive: Number.isFinite(pct) ? pct >= 0 : true
+                    });
+                });
                 renderTrack();
-            }).catch(() => {});
+            }).catch(() => {
+                tickerData.length = 0;
+                renderTrack();
+            });
         }
     }
 
@@ -203,27 +200,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
 
-                // Draw sparklines from verified candle closes only. If history is
-                // unavailable, show a flat line at the last verified value.
-                const flat = (candles, fallback) => candles && candles.length
-                    ? candles.map(c => c.close)
-                    : [fallback, fallback];
-                const nData = flat(niftyCandles, 0);
-                const sData = flat(sensexCandles, 0);
-                const bData = flat(bankCandles, 0);
-
-                const nPos = nData[nData.length - 1] >= nData[0];
-                const sPos = sData[sData.length - 1] >= sData[0];
-                const bPos = bData[bData.length - 1] >= bData[0];
-
-                drawSparkline('heroChartNifty', nData, nPos ? '#00d09c' : '#ff5252', nPos ? 'rgba(0, 208, 156, 0.1)' : 'rgba(255, 82, 82, 0.1)');
-                drawSparkline('heroChartSensex', sData, sPos ? '#00d09c' : '#ff5252', sPos ? 'rgba(0, 208, 156, 0.1)' : 'rgba(255, 82, 82, 0.1)');
-                drawSparkline('heroChartBankNifty', bData, bPos ? '#00d09c' : '#ff5252', bPos ? 'rgba(0, 208, 156, 0.1)' : 'rgba(255, 82, 82, 0.1)');
-            }).catch(() => {
-                drawSparkline('heroChartNifty', [0, 0], '#00d09c', 'rgba(0, 208, 156, 0.1)');
-                drawSparkline('heroChartSensex', [0, 0], '#00d09c', 'rgba(0, 208, 156, 0.1)');
-                drawSparkline('heroChartBankNifty', [0, 0], '#ff5252', 'rgba(255, 82, 82, 0.1)');
-            });
+                // Draw sparklines only from verified candle history.
+                const drawHistory = (canvasId, candles) => {
+                    const data = (Array.isArray(candles) ? candles : [])
+                        .map(c => Number(c && c.close))
+                        .filter(Number.isFinite);
+                    if (data.length < 2) return;
+                    const positive = data[data.length - 1] >= data[0];
+                    drawSparkline(canvasId, data, positive ? '#00d09c' : '#ff5252',
+                        positive ? 'rgba(0, 208, 156, 0.1)' : 'rgba(255, 82, 82, 0.1)');
+                };
+                drawHistory('heroChartNifty', niftyCandles);
+                drawHistory('heroChartSensex', sensexCandles);
+                drawHistory('heroChartBankNifty', bankCandles);
+            }).catch(() => {});
         }
     }
 
@@ -326,11 +316,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const chg = stock.change || 0;
                 const pct = stock.change_pct !== undefined ? stock.change_pct : (stock.pct || 0);
                 const isPos = chg >= 0;
-                const vol = typeof stock.volume === 'number' ? stock.volume.toLocaleString('en-IN') : (stock.volume || '14.2M');
+                const vol = typeof stock.volume === 'number' ? stock.volume.toLocaleString('en-IN') : (stock.volume || '—');
                 const curr = sym.includes('USDT') ? '$' : '₹';
+                const cat = sym.includes('USDT') ? 'crypto' : 'stocks';
+                const encSym = encodeURIComponent(sym);
 
                 return `
-                    <tr onclick="location.href='estimates.html?symbol=${sym}'" style="cursor:pointer;" title="Click to view AI Forecast for ${sym}">
+                    <tr onclick="location.href='predictions.html?symbol=${encSym}'" style="cursor:pointer;" title="View forecast for ${sym}">
                         <td>
                             <div class="stock-name">
                                 <span class="stock-name__symbol">${sym}</span>
@@ -342,7 +334,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td><span class="stock-change ${isPos ? 'positive' : 'negative'}">${isPos ? '+' : ''}${typeof pct === 'number' ? pct.toFixed(2) : pct}%</span></td>
                         <td><span class="stock-volume">${vol}</span></td>
                         <td><canvas class="stock-sparkline" id="${canvasId}"></canvas></td>
-                        <td><button class="stock-analyze-btn" onclick="event.stopPropagation(); location.href='analysis.html?cat=${sym}'">Analyze</button></td>
+                        <td><button class="stock-analyze-btn" onclick="event.stopPropagation(); location.href='analysis.html?cat=${cat}&symbol=${encSym}'">Analyze</button></td>
                     </tr>
                 `;
             }).join('');
@@ -351,9 +343,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 list.forEach((stock, i) => {
                     const canvasId = `sparkline_${tab}_${i}`;
                     const isPos = (stock.change >= 0) || (stock.change_pct >= 0);
-                    const chartData = (stock.sparkline && stock.sparkline.length > 1)
-                        ? stock.sparkline
-                        : [Number(stock.price || stock.ltp || 0), Number(stock.price || stock.ltp || 0)];
+                    const chartData = Array.isArray(stock.sparkline) ? stock.sparkline : [];
+                    if (chartData.length < 2) return;
                     const color = isPos ? '#00d09c' : '#ff5252';
                     drawSparkline(canvasId, chartData, color, 'transparent');
                 });
@@ -410,7 +401,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const h = canvas.offsetHeight;
         const pad = 8;
 
-        const sym = 'RELIANCE';
+        const sym = String(window.currentSymbol || 'RELIANCE').toUpperCase();
 
         function renderChartLines(actualData, predictedData) {
             ctx.clearRect(0, 0, w, h);
@@ -493,11 +484,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     const pts = pred && (pred.forecast_points || pred.predictions);
                     if (pts && pts.length > 0) {
                         predictedData = [actualData[actualData.length - 1], ...pts.map(p => p.predicted)];
-                    } else {
-                        let v = actualData[actualData.length - 1];
-                        for (let i = 0; i < 7; i++) { v += (v * 0.005); predictedData.push(v); }
+                        renderChartLines(actualData, predictedData);
                     }
-                    renderChartLines(actualData, predictedData);
                 }
             }).catch(() => {});
         }
@@ -507,7 +495,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function animateCounters() {
         const counters = document.querySelectorAll('.hero__stat-number');
         counters.forEach(counter => {
-            const target = parseInt(counter.dataset.target);
+            const target = parseInt(counter.dataset.target, 10);
+            if (!Number.isFinite(target)) return;
             const duration = 2000;
             const start = performance.now();
 
@@ -606,30 +595,24 @@ document.addEventListener('DOMContentLoaded', () => {
             window.apiClient.connectWebSocket();
             window.apiClient.onTick((ticks) => {
                 ticks.forEach(t => {
-                    if (t.symbol === 'NIFTY 50') {
-                        const valEl = document.getElementById('heroNiftyVal');
-                        const chgEl = document.getElementById('heroNiftyChange');
-                        if (valEl) valEl.textContent = t.price.toLocaleString('en-IN');
-                        if (chgEl) {
-                            chgEl.textContent = (t.change_pct > 0 ? '+' : '') + t.change_pct + '%';
-                            chgEl.className = 'hero__mini-chart-change ' + (t.change >= 0 ? 'positive' : 'negative');
-                        }
-                    } else if (t.symbol === 'SENSEX') {
-                        const valEl = document.getElementById('heroSensexVal');
-                        const chgEl = document.getElementById('heroSensexChange');
-                        if (valEl) valEl.textContent = t.price.toLocaleString('en-IN');
-                        if (chgEl) {
-                            chgEl.textContent = (t.change_pct > 0 ? '+' : '') + t.change_pct + '%';
-                            chgEl.className = 'hero__mini-chart-change ' + (t.change >= 0 ? 'positive' : 'negative');
-                        }
-                    } else if (t.symbol === 'BANK NIFTY') {
-                        const valEl = document.getElementById('heroBankNiftyVal');
-                        const chgEl = document.getElementById('heroBankNiftyChange');
-                        if (valEl) valEl.textContent = t.price.toLocaleString('en-IN');
-                        if (chgEl) {
-                            chgEl.textContent = (t.change_pct > 0 ? '+' : '') + t.change_pct + '%';
-                            chgEl.className = 'hero__mini-chart-change ' + (t.change >= 0 ? 'positive' : 'negative');
-                        }
+                    // Never display locally simulated prices as market data.
+                    if (!t || t.is_simulated || t.simulated || t.tick_source === 'simulated_live') return;
+                    const price = Number(t.price);
+                    if (!Number.isFinite(price)) return;
+                    const symbols = {
+                        'NIFTY 50': ['heroNiftyVal', 'heroNiftyChange'],
+                        'SENSEX': ['heroSensexVal', 'heroSensexChange'],
+                        'BANK NIFTY': ['heroBankNiftyVal', 'heroBankNiftyChange']
+                    };
+                    const ids = symbols[t.symbol];
+                    if (!ids) return;
+                    const valEl = document.getElementById(ids[0]);
+                    const chgEl = document.getElementById(ids[1]);
+                    if (valEl) valEl.textContent = price.toLocaleString('en-IN');
+                    if (chgEl) {
+                        const pct = Number(t.change_pct);
+                        chgEl.textContent = Number.isFinite(pct) ? formatTickerChange(pct) : '—';
+                        chgEl.className = 'hero__mini-chart-change' + (Number.isFinite(pct) ? (pct >= 0 ? ' positive' : ' negative') : '');
                     }
                 });
             });
@@ -641,22 +624,40 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.apiClient.getBreadth()
             ]).then(([btc, eth, breadth]) => {
                 const catCrypto = document.getElementById('catCrypto');
-                if (catCrypto && btc && eth) {
-                    const stats = catCrypto.querySelectorAll('.category-card__stat');
+                if (catCrypto) {
+                    const stats = catCrypto.querySelectorAll('.category-card__stat span');
                     if (stats.length >= 2) {
-                        stats[0].innerHTML = `BTC: <span class="${btc.change >= 0 ? 'positive' : 'negative'}">$${btc.price.toLocaleString('en-IN')}</span>`;
-                        stats[1].innerHTML = `ETH: <span class="${eth.change >= 0 ? 'positive' : 'negative'}">$${eth.price.toLocaleString('en-IN')}</span>`;
+                        stats[0].textContent = Number.isFinite(Number(btc?.price)) && Number(btc.price) > 0
+                            ? '$' + Number(btc.price).toLocaleString('en-IN')
+                            : '—';
+                        stats[1].textContent = Number.isFinite(Number(eth?.price)) && Number(eth.price) > 0
+                            ? '$' + Number(eth.price).toLocaleString('en-IN')
+                            : '—';
                     }
                 }
                 const catStocks = document.getElementById('catStocks');
-                if (catStocks && breadth) {
-                    const stats = catStocks.querySelectorAll('.category-card__stat');
+                if (catStocks) {
+                    const stats = catStocks.querySelectorAll('.category-card__stat span');
+                    const advances = Number(breadth?.advances);
+                    const declines = Number(breadth?.declines);
                     if (stats.length >= 2) {
-                        stats[0].innerHTML = `<span class="positive">▲ ${breadth.advances.toLocaleString('en-IN')}</span> advancing`;
-                        stats[1].innerHTML = `<span class="negative">▼ ${breadth.declines.toLocaleString('en-IN')}</span> declining`;
+                        stats[0].textContent = Number.isFinite(advances) && Number.isFinite(declines)
+                            ? `▲ ${advances.toLocaleString('en-IN')} / ▼ ${declines.toLocaleString('en-IN')}`
+                            : '—';
+                        stats[1].textContent = Number.isFinite(advances) && Number.isFinite(declines) ? 'available' : 'unavailable';
                     }
                 }
-            }).catch(() => {});
+                const tracked = document.getElementById('heroTrackedCount');
+                if (tracked) {
+                    window.apiClient.getStocksCatalog().then(list => {
+                        tracked.textContent = Array.isArray(list) ? String(list.length) : '—';
+                    }).catch(() => { tracked.textContent = '—'; });
+                }
+            }).catch(() => {
+                const catStocks = document.getElementById('catStocks');
+                const feed = catStocks?.querySelectorAll('.category-card__stat span')[1];
+                if (feed) feed.textContent = 'unavailable';
+            });
         }
     }
 

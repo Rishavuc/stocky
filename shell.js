@@ -86,6 +86,7 @@
             const text = el.querySelector('[data-market-status-text]') || el;
             text.textContent = 'NSE ' + s.text.toLowerCase();
             el.title = HOLIDAY_NOTE;
+            el.classList.remove('market-status--checking');
             el.classList.toggle('market-status--open', s.open);
             el.classList.toggle('market-status--closed', !s.open);
             el.classList.toggle('is-closed', !s.open);
@@ -97,6 +98,36 @@
             ticket.title = HOLIDAY_NOTE;
         }
     }
+
+    // ---- session expiry banner ----
+    // Shown only when the backend rejects a stored token (sv:session-expired).
+    function showSessionExpiredBanner() {
+        if (document.querySelector('.stk-session-banner')) return;
+
+        const banner = document.createElement('div');
+        banner.className = 'stk-session-banner';
+        banner.setAttribute('role', 'status');
+
+        const message = document.createElement('span');
+        message.className = 'stk-session-banner__text';
+        message.textContent = 'Your session expired. Please sign in again.';
+
+        const link = document.createElement('a');
+        link.href = 'login.html';
+        link.textContent = 'Sign in';
+
+        const dismiss = document.createElement('button');
+        dismiss.type = 'button';
+        dismiss.className = 'stk-session-banner__dismiss';
+        dismiss.setAttribute('aria-label', 'Dismiss notification');
+        dismiss.textContent = '\u00d7';
+        dismiss.addEventListener('click', () => banner.remove());
+
+        banner.append(message, link, dismiss);
+        document.body.appendChild(banner);
+    }
+
+    window.addEventListener('sv:session-expired', showSessionExpiredBanner);
 
     function init() {
         renderMarketStatus();

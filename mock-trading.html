@@ -441,9 +441,9 @@
                     <span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="10" width="3" height="7" rx="1" fill="currentColor" opacity="0.5"/><rect x="8.5" y="6" width="3" height="11" rx="1" fill="currentColor" opacity="0.75"/><rect x="14" y="3" width="3" height="14" rx="1" fill="currentColor"/></svg></span>
                     Analysis
                 </a>
-                <a href="estimates.html" class="sidebar__link">
+                <a href="predictions.html" class="sidebar__link">
                     <span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 15L8 8L12 12L15 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M15 7L17 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 2"/><circle cx="17" cy="5" r="1.5" fill="currentColor"/></svg></span>
-                    Estimates
+                    Forecasts
                     <span class="sidebar__link-badge">AI</span>
                 </a>
                 <a href="mock-trading.html" class="sidebar__link active">
@@ -827,7 +827,8 @@
         let portfolio = loadPortfolioCache();
         let activeSide = 'BUY';
         // Cash is INR; USDT-priced crypto converts with the backend's rate.
-        let usdInr = 86.85;
+        // No local FX guess: crypto orders are paused until the backend supplies USD/INR.
+        let usdInr = null;
         const fxOf = sym => String(sym || '').endsWith('USDT') ? usdInr : 1;
         const isCrypto = sym => STOCK_CATALOG[sym]?.kind === 'CRYPTO';
 
@@ -940,6 +941,7 @@
             (portfolio.positions || []).forEach(p => {
                 const ltp = quotePrice(p.symbol) ?? p.buyPrice;
                 const fx = fxOf(p.symbol);
+                if (fx === null) return;
                 const cost = p.buyPrice * p.qty * fx;
                 unrealized += (ltp - p.buyPrice) * p.qty * fx;
                 marginUsed += (p.product === 'MIS' ? cost / 5 : cost);
@@ -1210,6 +1212,10 @@
         function executeLocalOrder(sym, side, prod, qty, price) {
             const isMis = prod === 'MIS';
             const fx = fxOf(sym);
+            if (fx === null) {
+                showToast('USD/INR rate unavailable; crypto order not placed.', 'error');
+                return null;
+            }
             const marginRequired = (isMis ? (qty * price) / 5 : qty * price) * fx;
             let pnl = null;
 
@@ -1283,7 +1289,12 @@
                 showToast('Stock quantity must be a whole number of shares', 'error');
                 return;
             }
-            const marginRequired = (prod === 'MIS' ? (qty * price) / 5 : qty * price) * fxOf(sym);
+            const fx = fxOf(sym);
+            if (fx === null) {
+                showToast('USD/INR rate unavailable; crypto orders are paused.', 'error');
+                return;
+            }
+            const marginRequired = (prod === 'MIS' ? (qty * price) / 5 : qty * price) * fx;
             if (activeSide === 'BUY' && portfolio.cash < marginRequired) {
                 showToast(`Insufficient cash. Required ${fmtMoney(marginRequired)}, available ${fmtMoney(portfolio.cash)}`, 'error');
                 return;
@@ -1372,6 +1383,10 @@
 
             if (!usedBackend) {
                 const fx = fxOf(pos.symbol);
+                if (fx === null) {
+                    showToast('USD/INR rate unavailable; cannot calculate this crypto position.', 'error');
+                    return;
+                }
                 pnl = Math.round((ltp - pos.buyPrice) * pos.qty * fx * 100) / 100;
                 portfolio.realizedPnl += pnl;
                 const marginToReturn = (pos.product === 'MIS' ? (pos.buyPrice * pos.qty) / 5 : pos.buyPrice * pos.qty) * fx;
@@ -1397,6 +1412,7 @@
             portfolio.positions.forEach(p => {
                 const ltp = quotePrice(p.symbol) ?? p.buyPrice;
                 const fx = fxOf(p.symbol);
+                if (fx === null) return;
                 const cost = p.buyPrice * p.qty * fx;
                 unrealized += (ltp - p.buyPrice) * p.qty * fx;
                 marginUsed += (p.product === 'MIS' ? cost / 5 : cost);
@@ -1524,7 +1540,7 @@
                             <div style="display:flex; gap:6px;">
                                 ${STOCK_CATALOG[sym]
                                     ? `<button class="btn btn--outline btn--sm" style="padding:4px 8px; font-size:11px;" onclick="quickSelectStock('${escapeHtml(sym)}')">Trade</button>`
-                                    : `<a href="estimates.html?symbol=${encodeURIComponent(sym)}" class="btn btn--outline btn--sm" style="padding:4px 8px; font-size:11px; text-decoration:none;">Estimate</a>`}
+                                    : `<a href="predictions.html?symbol=${encodeURIComponent(sym)}" class="btn btn--outline btn--sm" style="padding:4px 8px; font-size:11px; text-decoration:none;">Forecast</a>`}
                                 <button class="btn btn--secondary btn--sm" data-watchlist-remove="${escapeHtml(sym)}" style="padding:4px 8px; font-size:11px; color:var(--c-negative);">✕</button>
                             </div>
                         </td>

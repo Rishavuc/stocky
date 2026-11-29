@@ -1,14 +1,15 @@
+import asyncio
+import html
 import os
 import time
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 from app.config import settings
 from app.database import init_db
-from app.security import check_jwt_config
+from app.security import check_database_config, check_jwt_config
 from app.services.activity_logger import record_activity, resolve_user_id_from_header
 from app.routes import (
     instruments_router,
@@ -26,25 +27,43 @@ from app.routes import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Fail fast: never serve production with a guessable token secret.
+    # Fail fast: never serve production with a guessable token secret or an
+    # ephemeral SQLite database pretending to be persistent storage.
     check_jwt_config()
-    # Startup: Initialize DB models
-    try:
-        await init_db()
-        print("Database initialized successfully.")
-    except Exception as e:
-        print(f"Database init warning (running in lightweight mode): {e}")
-    yield
-    # Shutdown
-    print("Shutting down StockVista Analysis Platform API...")
+    check_database_config()
+    await init_db()
+    print("Database initialized successfully.")
 
+    stop_worker = asyncio.Event()
+    worker_task = None
+    if settings.ALERT_WORKER_ENABLED and settings.APP_ENV.lower() != "testing":
+        from app.services.alert_engine import run_alert_worker
+
+        worker_task = asyncio.create_task(run_alert_worker(stop_worker))
+        print("Alert worker started.")
+    try:
+        yield
+    finally:
+        stop_worker.set()
+        if worker_task:
+            worker_task.cancel()
+            try:
+                await worker_task
+            except asyncio.CancelledError:
+                pass
+        print("Shutting down StockVista Analysis Platform API...")
+
+# API docs are useful in development but are disabled in production: they list
+# private routes and are not needed by the deployed frontend.
+_is_production = settings.APP_ENV.lower() == "production"
 app = FastAPI(
     title="StockVista Analysis Platform — Market Analysis & Trading API",
     description="Real-time Indian Stocks, F&O, Mutual Funds & Crypto Analysis, LSTM Predictions, Mock Trading & Unified Trade Book API.",
     version=settings.APP_VERSION,
     lifespan=lifespan,
-    docs_url="/docs",
-    redoc_url="/redoc"
+    docs_url=None if _is_production else "/docs",
+    redoc_url=None if _is_production else "/redoc",
+    openapi_url=None if _is_production else "/openapi.json",
 )
 
 MEANINGFUL_GET_PATHS = ("/v1/auth/me", "/v1/auth/activity", "/v1/paper/portfolio")
@@ -77,13 +96,14 @@ async def log_user_activity(request: Request, call_next):
             )
     return response
 
-# CORS Middleware
+# CORS Middleware — only explicitly approved browser origins may call the API
+# with credentials. Wildcard origins are intentionally not allowed.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 # Include all API Routers
@@ -109,7 +129,6 @@ async def health_check():
         "environment": settings.APP_ENV
     }
 
-# Serve root project directory as static files for integrated frontend delivery
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 # Dedicated HTML route fallbacks
@@ -152,47 +171,111 @@ async def serve_courses():
 @app.get("/kite/callback", include_in_schema=False)
 @app.get("/v1/integrations/kite/callback", include_in_schema=False)
 async def kite_callback(request_token: str = None, action: str = None, status: str = None):
-    from fastapi.responses import HTMLResponse
-    from app.services.market_ingest import market_ingest
-    success = False
-    message = "No request token received."
-    if request_token:
-        res = market_ingest.generate_kite_session(request_token)
-        if res.get("success"):
-            success = True
-            message = "Zerodha Kite Connect session activated successfully! Live quotes and historical candles are now running directly through your Kite API key."
-        else:
-            message = f"Kite session notice: {res.get('error')}. Fallback NSE live feed remains 100% active."
+    """Build a callback page without mutating shared broker credentials.
 
-    status_icon = "✅" if success else "ℹ️"
-    status_title = "Kite Connected Successfully!" if success else "Kite Authentication Status"
-    
-    html = f"""<!DOCTYPE html>
+    The old callback exchanged a request token for a process-wide Kite session
+    for anyone who hit the URL, and interpolated query strings into HTML. Both
+    are unsafe. An administrator now signs in and uses the authenticated admin
+    endpoint to exchange the token.
+    """
+    from fastapi.responses import HTMLResponse
+
+    safe_action = html.escape(action or "unknown", quote=True)
+    safe_status = html.escape(status or "received", quote=True)
+    message = (
+        "The Kite redirect was received. No shared token was changed. "
+        "Sign in as an administrator and submit the request token through "
+        "POST /v1/integrations/kite/token."
+    )
+    html_page = f"""<!DOCTYPE html>
     <html>
     <head>
-        <title>{status_title} — StockVista Analysis Platform</title>
-        <meta http-equiv="refresh" content="3;url=/markets.html" />
+        <title>Kite Authentication Status — StockVista Analysis Platform</title>
         <style>
             body {{ font-family: 'Inter', system-ui, sans-serif; background: #0b0e14; color: #fff; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }}
-            .card {{ background: #151922; border: 1px solid {'#00d09c' if success else '#3b82f6'}; border-radius: 16px; padding: 40px; max-width: 480px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }}
-            h1 {{ font-size: 24px; margin-bottom: 12px; color: {'#00d09c' if success else '#60a5fa'}; }}
+            .card {{ background: #151922; border: 1px solid #3b82f6; border-radius: 16px; padding: 40px; max-width: 480px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }}
+            h1 {{ font-size: 24px; margin-bottom: 12px; color: #60a5fa; }}
             p {{ color: #94a3b8; line-height: 1.6; margin-bottom: 24px; font-size: 14px; }}
             .btn {{ display: inline-block; padding: 12px 24px; background: #00d09c; color: #0b0e14; font-weight: 600; border-radius: 8px; text-decoration: none; }}
         </style>
     </head>
     <body>
         <div class="card">
-            <div style="font-size: 48px; margin-bottom: 16px;">{status_icon}</div>
-            <h1>{status_title}</h1>
+            <div style="font-size: 48px; margin-bottom: 16px;">ℹ️</div>
+            <h1>Kite Authentication Status</h1>
             <p>{message}</p>
-            <p style="font-size: 13px; color: #64748b;">Redirecting to markets overview in 3 seconds...</p>
-            <a href="/markets.html" class="btn">Go to Dashboard Now</a>
+            <p style="font-size: 12px; color: #64748b;">Redirect action: {safe_action} · status: {safe_status}</p>
+            <a href="/dashboard.html" class="btn">Back to Dashboard</a>
         </div>
     </body>
     </html>"""
-    return HTMLResponse(content=html)
+    return HTMLResponse(content=html_page)
 
-# Mount remaining static assets (css, js, pdf, images)
-if os.path.exists(project_root):
-    app.mount("/", StaticFiles(directory=project_root, html=True), name="static")
+# Serve only the explicitly allow-listed public frontend assets. The previous
+# catch-all StaticFiles mount exposed repository files such as backend source,
+# databases and logs, so it has been removed.
+_PUBLIC_ASSETS = {
+    "/dashboard.css": "dashboard.css",
+    "/styles.css": "styles.css",
+    "/ui.css": "ui.css",
+    "/api-client.js": "api-client.js",
+    "/dashboard.js": "dashboard.js",
+    "/script.js": "script.js",
+    "/shell.js": "shell.js",
+    "/theme.js": "theme.js",
+    "/config.js": "config.js",
+}
+
+
+def _serve_public_asset(filename: str):
+    safe_name = os.path.basename(filename)
+    file_path = os.path.join(project_root, safe_name)
+    if not file_path.is_file():
+        raise HTTPException(status_code=404, detail="Public asset not found.")
+    return FileResponse(file_path)
+
+
+@app.get("/dashboard.css", include_in_schema=False)
+async def dashboard_css():
+    return _serve_public_asset("dashboard.css")
+
+
+@app.get("/styles.css", include_in_schema=False)
+async def styles_css():
+    return _serve_public_asset("styles.css")
+
+
+@app.get("/ui.css", include_in_schema=False)
+async def ui_css():
+    return _serve_public_asset("ui.css")
+
+
+@app.get("/api-client.js", include_in_schema=False)
+async def api_client_js():
+    return _serve_public_asset("api-client.js")
+
+
+@app.get("/dashboard.js", include_in_schema=False)
+async def dashboard_js():
+    return _serve_public_asset("dashboard.js")
+
+
+@app.get("/script.js", include_in_schema=False)
+async def script_js():
+    return _serve_public_asset("script.js")
+
+
+@app.get("/shell.js", include_in_schema=False)
+async def shell_js():
+    return _serve_public_asset("shell.js")
+
+
+@app.get("/theme.js", include_in_schema=False)
+async def theme_js():
+    return _serve_public_asset("theme.js")
+
+
+@app.get("/config.js", include_in_schema=False)
+async def config_js():
+    return _serve_public_asset("config.js")
 

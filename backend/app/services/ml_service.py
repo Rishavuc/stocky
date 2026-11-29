@@ -205,12 +205,16 @@ class LSTMPredictionEngine:
             "symbol": sym,
             "model_architecture": self._architectures[model],
             "validation_method": m.get("validation_method", "Walk-forward holdout, no shuffling across time"),
-            "historical_runs": m.get("validation_samples", 0),
-            "profitable_directional_calls_pct": m.get("directional_accuracy_pct", 0.0),
-            "win_loss_ratio": backtest.get("win_loss_ratio", 0.0),
-            "max_drawdown_observed": backtest.get("max_drawdown_pct", 0.0),
-            "sharpe_ratio_of_strategy": backtest.get("sharpe_ratio", 0.0),
-            "status": "CHAMPION_ACTIVE" if beats else "CHALLENGER_BASELINE_WINS",
+            "historical_runs": m.get("validation_samples"),
+            "profitable_directional_calls_pct": m.get("directional_accuracy_pct"),
+            "win_loss_ratio": backtest.get("win_loss_ratio"),
+            "max_drawdown_observed": backtest.get("max_drawdown_pct"),
+            "sharpe_ratio_of_strategy": backtest.get("sharpe_ratio"),
+            "status": (
+                "INSUFFICIENT_VALIDATION_HISTORY"
+                if not m.get("validation_samples")
+                else ("CHAMPION_ACTIVE" if beats else "CHALLENGER_BASELINE_WINS")
+            ),
             "beats_naive_baseline": beats,
         }
 
@@ -254,7 +258,7 @@ class LSTMPredictionEngine:
 
         target_price = points[-1].predicted
         expected_return = round(((target_price - current_price) / current_price) * 100, 2) if current_price else 0.0
-        confidence = self._confidence(metrics)
+        confidence = None
 
         if model_used == "lstm":
             metrics["framework"] = f"PyTorch {self._architectures[model]['model_type'].replace('Multi-layer ', '').replace(' Neural Network', '')}"
@@ -262,7 +266,9 @@ class LSTMPredictionEngine:
         else:
             metrics["framework"] = "NumPy empirical quantiles"
             metrics["model"] = "empirical"
-        metrics["probability_confidence"] = confidence
+        # No calibrated probability model is implemented. Do not present a
+        # fabricated confidence percentage; expose the validation metrics only.
+        metrics["probability_confidence"] = None
         metrics["history_bars"] = int(len(closes))
         metrics["history_years"] = round(max(0, len(closes) - 1) / 252.0, 1)
 
@@ -553,7 +559,7 @@ class LSTMPredictionEngine:
                 "baseline_last_value_mae": None,
                 "improvement_over_baseline_pct": None,
                 "validation_samples": 0,
-                "last_retrained": datetime.utcnow().strftime("%Y-%m-%d"),
+                "last_retrained": None,
                 "validation_method": "Insufficient history for walk-forward validation",
                 "note": "Forecast is an empirical quantile path; backtest needs more candles.",
             }
@@ -594,7 +600,9 @@ class LSTMPredictionEngine:
             "improvement_over_baseline_pct": improvement,
             "training_samples": int(len(abs_errs)),
             "validation_samples": int(len(abs_errs)),
-            "last_retrained": datetime.utcnow().strftime("%Y-%m-%d"),
+            # Empirical forecasts do not train a model in this session. Never
+            # report "today" as a retraining date; that was fabricated.
+            "last_retrained": None,
             "validation_method": "Walk-forward holdout (tail 20%), train-window scaling, no shuffling across time",
             "backtest": {
                 "win_loss_ratio": win_loss,
@@ -603,18 +611,13 @@ class LSTMPredictionEngine:
             },
         }
 
-    def _confidence(self, metrics: Dict[str, Any]) -> float:
-        dir_acc = metrics.get("directional_accuracy_pct")
-        improvement = metrics.get("improvement_over_baseline_pct")
-        r2 = metrics.get("r2_score")
-        if dir_acc is None:
-            return 55.0
-        score = 50.0 + 0.35 * float(dir_acc)
-        if improvement is not None:
-            score += max(-5.0, min(8.0, float(improvement) * 0.2))
-        if r2 is not None:
-            score += max(-3.0, min(5.0, float(r2) * 5.0))
-        return round(max(50.0, min(97.0, score)), 1)
+    def _confidence(self, metrics: Dict[str, Any]) -> Optional[float]:
+        """No calibrated confidence probability is available.
+
+        Validation metrics are reported separately so users can judge the
+        forecast; presenting a derived percentage as confidence is misleading.
+        """
+        return None
 
 
 ml_service = LSTMPredictionEngine()

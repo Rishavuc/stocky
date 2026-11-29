@@ -16,8 +16,8 @@ const API_CONFIG = {
     WS_URL: _configuredBackend
         ? `${_toWebSocketUrl(_configuredBackend)}/ws/stream`
         : (_isLocalDev
-            ? `ws://${window.location.hostname}:8000/ws/stream`
-            : `ws://${window.location.host}/ws/stream`)
+            ? `${window.location.protocol === 'https:' ? 'wss://' : 'ws://'}${window.location.hostname}:8000/ws/stream`
+            : `${window.location.protocol === 'https:' ? 'wss://' : 'ws://'}${window.location.host}/ws/stream`)
 };
 
 class ApiClient {
@@ -65,19 +65,37 @@ class ApiClient {
             }
         });
         if (!res.ok) {
-            // A token the server rejects (expired, or from before signed
-            // tokens) is useless: drop it so the UI shows "signed out".
-            if (res.status === 401 && token) this._clearSession();
-            const err = await res.json().catch(() => ({ detail: res.statusText }));
+            // Empty and non-JSON error bodies are common on gateways; never
+            // let JSON parsing hide the real HTTP status from callers.
+            const body = await res.text().catch(() => '');
+            let err = {};
+            if (body) {
+                try { err = JSON.parse(body); } catch (e) { err = { detail: body }; }
+            }
             // FastAPI validation errors send detail as a list of {msg, loc}.
             const detail = Array.isArray(err.detail)
                 ? err.detail.map(d => String(d.msg || d).replace(/^Value error, /, '')).join('; ')
                 : err.detail;
-            const error = new Error(detail || 'API request failed');
+            const message = detail || res.statusText || 'API request failed';
+
+            // A token the server rejects (expired, or from before signed
+            // tokens) is useless: drop it so the UI shows "signed out".
+            if (res.status === 401 && token) this._clearSession();
+
+            try {
+                window.dispatchEvent(new CustomEvent('sv:api-error', {
+                    detail: { endpoint, status: res.status, message }
+                }));
+            } catch (e) {
+                console.warn('Could not dispatch sv:api-error', e);
+            }
+
+            const error = new Error(message);
             error.status = res.status;
             throw error;
         }
-        return await res.json();
+        const body = await res.text();
+        return body ? JSON.parse(body) : null;
     }
 
     // --- Market & Quotes ---
@@ -86,7 +104,7 @@ class ApiClient {
     }
 
     async getQuote(symbol) {
-        return await this._fetch(`/quotes/${symbol}`);
+        return await this._fetch(`/quotes/${encodeURIComponent(symbol)}`);
     }
 
     async getIndices() {
@@ -106,11 +124,11 @@ class ApiClient {
     }
 
     async getCandles(symbol, timeframe = '1d', limit = 30) {
-        return await this._fetch(`/candles/${symbol}?timeframe=${timeframe}&limit=${limit}`);
+        return await this._fetch(`/candles/${encodeURIComponent(symbol)}?timeframe=${encodeURIComponent(timeframe)}&limit=${limit}`);
     }
 
     async getCandlesStrict(symbol, timeframe = '1d', limit = 30) {
-        return await this._fetchStrict(`/candles/${symbol}?timeframe=${timeframe}&limit=${limit}`);
+        return await this._fetchStrict(`/candles/${encodeURIComponent(symbol)}?timeframe=${encodeURIComponent(timeframe)}&limit=${limit}`);
     }
 
     async getFundGrowth() {
@@ -155,19 +173,15 @@ class ApiClient {
 
     // --- Analysis ---
     async getTechnicalAnalysis(symbol) {
-        return await this._fetch(`/analysis/technical/${symbol}`);
+        return await this._fetch(`/analysis/technical/${encodeURIComponent(symbol)}`);
     }
 
     async getOptionChain(underlying = 'NIFTY') {
-        return await this._fetch(`/analysis/option-chain?underlying=${underlying}`);
-    }
-
-    async getFundAnalysis(code = 'PPFCF') {
-        return await this._fetch(`/analysis/funds/${code}`);
+        return await this._fetch(`/analysis/option-chain?underlying=${encodeURIComponent(underlying)}`);
     }
 
     async getCryptoAnalysis(symbol = 'BTCINR') {
-        return await this._fetch(`/analysis/crypto/${symbol}`);
+        return await this._fetch(`/analysis/crypto/${encodeURIComponent(symbol)}`);
     }
 
     // --- Learning & Quizzes ---
@@ -188,11 +202,11 @@ class ApiClient {
 
     // --- LSTM Estimates ---
     async getEstimate(symbol, horizon = 7, model = 'lstm') {
-        return await this._fetchStrict(`/estimates/${symbol}?horizon=${horizon}&model=${model}`);
+        return await this._fetchStrict(`/estimates/${encodeURIComponent(symbol)}?horizon=${encodeURIComponent(horizon)}&model=${encodeURIComponent(model)}`);
     }
 
     async getEstimateBacktest(symbol, model = 'lstm') {
-        return await this._fetch(`/estimates/${symbol}/backtest?model=${model}`);
+        return await this._fetch(`/estimates/${encodeURIComponent(symbol)}/backtest?model=${encodeURIComponent(model)}`);
     }
 
     // Backward-compatible aliases for older inline scripts.
@@ -259,16 +273,16 @@ class ApiClient {
 
     // --- Trades & Unified Book ---
     async getTrades(broker = null) {
-        const query = broker ? `?broker=${broker}` : '';
-        return await this._fetch(`/trades${query}`);
+        const query = broker ? `?broker=${encodeURIComponent(broker)}` : '';
+        return await this._fetchStrict(`/trades${query}`);
     }
 
     async getHoldings() {
-        return await this._fetch('/portfolio/holdings');
+        return await this._fetchStrict('/portfolio/holdings');
     }
 
     async connectBroker(brokerName, clientId) {
-        return await this._fetch('/brokers/connect', {
+        return await this._fetchStrict('/brokers/connect', {
             method: 'POST',
             body: JSON.stringify({ broker_name: brokerName, client_id: clientId })
         });
@@ -276,45 +290,50 @@ class ApiClient {
 
     // --- Alerts ---
     async getAlerts() {
-        return await this._fetch('/alerts');
+        return await this._fetchStrict('/alerts');
+    }
+
+    async getAlertsStrict() {
+        return await this._fetchStrict('/alerts');
     }
 
     async createAlert(rule) {
-        return await this._fetch('/alerts', {
+        return await this._fetchStrict('/alerts', {
             method: 'POST',
             body: JSON.stringify(rule)
         });
     }
 
     async deleteAlert(ruleId) {
-        return await this._fetch(`/alerts/${ruleId}`, {
+        return await this._fetchStrict(`/alerts/${encodeURIComponent(ruleId)}`, {
             method: 'DELETE'
         });
     }
 
     // --- Integrations (Kite & Binance) ---
+    // Strict so failed / unauthenticated status checks are visible to callers.
     async getIntegrationsStatus() {
-        return await this._fetch('/integrations/status');
+        return await this._fetchStrict('/integrations/status');
     }
 
     async getKiteLoginUrl() {
-        return await this._fetch('/integrations/kite/login-url');
+        return await this._fetchStrict('/integrations/kite/login-url');
     }
 
     async setKiteToken(payload) {
-        return await this._fetch('/integrations/kite/token', {
+        return await this._fetchStrict('/integrations/kite/token', {
             method: 'POST',
             body: JSON.stringify(payload)
         });
     }
 
     async getBinanceAccount() {
-        return await this._fetch('/integrations/binance/account');
+        return await this._fetchStrict('/integrations/binance/account');
     }
 
     // --- Authentication & User Session ---
     async login(usernameOrEmail, password) {
-        const res = await this._fetch('/auth/login', {
+        const res = await this._fetchStrict('/auth/login', {
             method: 'POST',
             body: JSON.stringify({ username_or_email: usernameOrEmail, password: password })
         });
@@ -341,7 +360,7 @@ class ApiClient {
     }
 
     async register(name, email, password) {
-        const res = await this._fetch('/auth/register', {
+        const res = await this._fetchStrict('/auth/register', {
             method: 'POST',
             body: JSON.stringify({ name, email, password })
         });
@@ -376,20 +395,29 @@ class ApiClient {
     async logout() {
         try {
             if (localStorage.getItem('ie_auth_token')) {
-                await this._fetch('/auth/logout', { method: 'POST' });
+                await this._fetchStrict('/auth/logout', { method: 'POST' });
             }
         } catch (e) {
             console.warn('Logout activity could not be recorded:', e.message);
         }
-        this._clearSession();
+        // An explicit sign-out is not a session expiry: don't show the banner.
+        this._clearSession(false);
     }
 
-    // Local-only sign-out, used when the server already rejected the token.
-    _clearSession() {
+    // Remove local auth state. Notify only when a token was actually rejected.
+    _clearSession(notify = true) {
+        const hadToken = !!this.getAuthToken();
         try {
             localStorage.removeItem('ie_auth_token');
             localStorage.removeItem('ie_auth_user');
         } catch (e) {}
+        if (notify && hadToken) {
+            try {
+                window.dispatchEvent(new CustomEvent('sv:session-expired'));
+            } catch (e) {
+                console.warn('Could not dispatch sv:session-expired', e);
+            }
+        }
     }
 
     // --- Real-time WebSocket + 1-second live tick engine ---

@@ -8,7 +8,7 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.market_ingest import market_ingest, CRYPTO_MAP, USD_INR_RATE
+from app.services.market_ingest import market_ingest, CRYPTO_MAP
 from app.services.universe import INDIAN_STOCKS_MAP
 from app.schemas.schemas import PaperOrderRequest, PaperPortfolioResponse, PaperPositionResponse
 from app.models.entities import PaperBook
@@ -19,20 +19,22 @@ MIS_LEVERAGE = 5
 QTY_EPSILON = 1e-9  # treat float dust left after selling crypto as zero
 
 
-def _usd_inr() -> float:
-    """Live USD/INR (ECB feed, cached 30 min), else the fixed fallback."""
+def _usd_inr() -> Optional[float]:
+    """Return the live USD/INR rate, or ``None`` when it is unavailable."""
     try:
         rate = market_ingest.get_usd_inr_rate()
         if rate and rate > 0:
             return float(rate)
     except Exception:
         pass
-    return USD_INR_RATE
+    return None
 
 
-def _fx(symbol: str) -> float:
+def _fx(symbol: str) -> Optional[float]:
     """Multiplier from the instrument's quote currency to INR (cash is INR)."""
-    return _usd_inr() if symbol.endswith("USDT") else 1.0
+    if symbol.endswith("USDT"):
+        return _usd_inr()
+    return 1.0
 
 
 def _ccy(symbol: str) -> str:
@@ -108,8 +110,12 @@ class PaperTradingEngine:
     # Core fill: the only place cash and positions change
     # ----------------------------------------------------------------
     def _fill(self, sym: str, side: str, prod: str, qty: float, price: float,
-              status: str = "EXECUTED", order_type: str = "MARKET") -> Optional[float]:
+              status: str = "EXECUTED", order_type: str = "MARKET",
+              order_id: Optional[int] = None, limit_price: Optional[float] = None,
+              placed_at: Optional[str] = None) -> Optional[float]:
         fx = _fx(sym)
+        if fx is None:
+            raise ValueError("Live USD/INR rate unavailable. Crypto fills are paused until the FX feed recovers.")
         pos_key = f"{sym}_{prod}"
         profit: Optional[float] = None
 
@@ -143,15 +149,22 @@ class PaperTradingEngine:
             if existing["qty"] <= QTY_EPSILON:
                 del self.positions[pos_key]
 
+        now = datetime.utcnow()
+        if order_id is None:
+            order_id = next(self._ids)
+            self._ids = itertools.count(max(order_id + 1, next(self._ids)))
         self.orders.insert(0, {
-            "id": next(self._ids),
-            "time": datetime.utcnow().strftime("%I:%M %p"),
+            "id": order_id,
+            "time": now.strftime("%I:%M %p"),
+            "placed_at": placed_at or now.isoformat(),
+            "filled_at": now.isoformat(),
             "side": side,
             "symbol": sym,
             "product": prod,
             "order_type": order_type,
             "qty": qty,
             "price": price,
+            "limit_price": limit_price,
             "status": status,
             "pnl": profit,
         })
@@ -165,24 +178,42 @@ class PaperTradingEngine:
         # BUY limit: fill at or below your price. SELL limit: at or above it.
         return ltp <= limit if side == "BUY" else ltp >= limit
 
-    def _process_pending(self) -> None:
+    def _process_pending(self) -> bool:
+        """Process resting limits with verified prices. Return True on any change."""
         still_pending: List[Dict] = []
+        changed = False
         for order in self.pending_orders:
             try:
                 ltp = self._live_price(order["symbol"])
             except ValueError:
-                still_pending.append(order)  # no price yet, keep waiting
+                still_pending.append(order)  # no verified price yet; keep waiting
                 continue
             if not self._limit_reached(order["side"], ltp, order["price"]):
                 still_pending.append(order)
                 continue
             try:
-                self._fill(order["symbol"], order["side"], order["product"], order["qty"],
-                           order["price"], status="EXECUTED", order_type="LIMIT")
+                # A resting limit fills at its limit price, which is at or
+                # better than the current verified price for that side.
+                self._fill(
+                    order["symbol"], order["side"], order["product"],
+                    order["qty"], float(order["price"]),
+                    status="EXECUTED", order_type="LIMIT",
+                    order_id=int(order["id"]), limit_price=float(order["price"]),
+                    placed_at=order.get("placed_at") or order.get("time"),
+                )
+                changed = True
             except ValueError as e:
-                self.orders.insert(0, {**order, "status": "REJECTED", "reason": str(e), "pnl": None,
-                                       "time": datetime.utcnow().strftime("%I:%M %p")})
+                self.orders.insert(0, {
+                    **order,
+                    "status": "REJECTED",
+                    "reason": str(e),
+                    "pnl": None,
+                    "filled_at": datetime.utcnow().isoformat(),
+                    "limit_price": float(order["price"]),
+                })
+                changed = True
         self.pending_orders = still_pending
+        return changed
 
     # ----------------------------------------------------------------
     # Public API (called by routes/paper_trading.py)
@@ -196,8 +227,18 @@ class PaperTradingEngine:
         for pos in self.positions.values():
             sym, qty, buy_price = pos["symbol"], pos["qty"], pos["buy_price"]
             fx = _fx(sym)
+            if fx is None:
+                raise ValueError(
+                    "Live USD/INR rate unavailable. Crypto portfolio valuation is paused "
+                    "until the verified FX feed recovers."
+                )
             quote = market_ingest.get_quote(sym)
-            ltp = quote.price if quote and not quote.is_synthetic else buy_price
+            if not quote or quote.is_synthetic or not quote.price or quote.price <= 0:
+                raise ValueError(
+                    f"No verified live price for {sym}. Portfolio valuation is paused "
+                    "until the market feed recovers."
+                )
+            ltp = float(quote.price)
 
             cost_inr = buy_price * qty * fx
             value_inr = ltp * qty * fx
@@ -240,7 +281,12 @@ class PaperTradingEngine:
         if req.order_type == "MARKET" or self._limit_reached(side, ltp, req.price):
             # A LIMIT that is already marketable fills now at the live price,
             # which is equal to or better than the limit.
-            profit = self._fill(sym, side, prod, qty, ltp, order_type=req.order_type)
+            placed = datetime.utcnow()
+            profit = self._fill(
+                sym, side, prod, qty, ltp, order_type=req.order_type,
+                limit_price=req.price if req.order_type == "LIMIT" else None,
+                placed_at=placed.isoformat(),
+            )
             return {
                 "success": True,
                 "status": "EXECUTED",
@@ -255,20 +301,30 @@ class PaperTradingEngine:
             if held + QTY_EPSILON < qty:
                 raise ValueError(f"You do not hold {_fmt_qty(qty)} units of {sym} ({prod}) to sell.")
         else:
-            value_inr = qty * req.price * _fx(sym)
+            fx = _fx(sym)
+            if fx is None:
+                raise ValueError(
+                    "Live USD/INR rate unavailable. Crypto LIMIT orders are paused "
+                    "until the verified FX feed recovers."
+                )
+            value_inr = qty * req.price * fx
             need = value_inr / MIS_LEVERAGE if prod == "MIS" else value_inr
             if self.cash < need:
                 raise ValueError(f"Insufficient virtual cash! Required: ₹{need:,.2f}, Available: ₹{self.cash:,.2f}")
 
+        placed = datetime.utcnow()
         order = {
             "id": next(self._ids),
-            "time": datetime.utcnow().strftime("%I:%M %p"),
+            "time": placed.strftime("%I:%M %p"),
+            "placed_at": placed.isoformat(),
+            "filled_at": None,
             "side": side,
             "symbol": sym,
             "product": prod,
             "order_type": "LIMIT",
             "qty": qty,
             "price": req.price,
+            "limit_price": req.price,
             "status": "PENDING",
         }
         self.pending_orders.append(order)
@@ -296,8 +352,9 @@ class PaperTradingEngine:
             raise ValueError(f"No active position found for {sym} ({prod})")
         ltp = self._live_price(sym)
         profit = self._fill(sym, "SELL", prod, pos["qty"], ltp, status="SQUARED OFF")
+        pnl_ccy = _ccy(sym)
         return {"success": True, "pnl": profit,
-                "message": f"Squared off {sym} @ {_ccy(sym)}{ltp:,.2f} (P&L: ₹{profit:+,.2f})"}
+                "message": f"Squared off {sym} @ {pnl_ccy}{ltp:,.2f} (P&L: {pnl_ccy}{profit:+,.2f})"}
 
     def reset_account(self) -> Dict:
         self.cash = self.initial_capital
@@ -322,7 +379,7 @@ def _lock_for(user_id: str) -> asyncio.Lock:
 
 
 async def run_on_book(db: AsyncSession, user_id: str, operation: Callable[[PaperTradingEngine], T],
-                      save: bool = True) -> T:
+                      save: bool = True, save_if: Optional[Callable[[T], bool]] = None) -> T:
     async with _lock_for(user_id):
         res = await db.execute(select(PaperBook).where(PaperBook.user_id == user_id))
         row = res.scalars().first()
@@ -332,7 +389,7 @@ async def run_on_book(db: AsyncSession, user_id: str, operation: Callable[[Paper
         # them off the event loop.
         result = await run_in_threadpool(operation, engine)
 
-        if save:
+        if save and (save_if is None or save_if(result)):
             state = json.dumps(engine.to_state())
             if row:
                 row.state = state
@@ -340,3 +397,20 @@ async def run_on_book(db: AsyncSession, user_id: str, operation: Callable[[Paper
                 db.add(PaperBook(user_id=user_id, state=state))
             await db.commit()
         return result
+
+
+async def process_pending_books(db: AsyncSession) -> int:
+    """Fill eligible resting limits for every user. Returns number of fills/rejections."""
+    result = await db.execute(select(PaperBook.user_id))
+    user_ids = [row[0] for row in result.all()]
+    changed_books = 0
+    for uid in user_ids:
+        try:
+            changed = await run_on_book(db, uid, lambda book: book._process_pending(), save_if=bool)
+        except Exception as exc:
+            # One bad user's book must not stop every other user's limits.
+            print(f"[Paper Limit Worker] user {uid} failed: {exc}")
+            continue
+        if changed:
+            changed_books += 1
+    return changed_books

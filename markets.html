@@ -16,7 +16,11 @@
         .market-status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: var(--r-pill); }
         .market-status--open { background: var(--c-positive-bg); color: var(--c-positive); }
         .market-status--closed { background: var(--c-negative-bg); color: var(--c-negative); }
+        .market-status--checking { background: rgba(148, 163, 184, 0.12); color: var(--c-text-secondary); }
+        .market-status--connected { background: var(--c-positive-bg); color: var(--c-positive); }
+        .market-status--unavailable { background: var(--c-negative-bg); color: var(--c-negative); }
         .market-status__dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
+        .market-status--checking .market-status__dot { animation: none; }
 
         .index-big-card { display: flex; flex-direction: column; gap: 10px; }
         .index-big-card__top { display: flex; justify-content: space-between; align-items: flex-start; }
@@ -525,9 +529,9 @@
                     <span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="10" width="3" height="7" rx="1" fill="currentColor" opacity="0.5"/><rect x="8.5" y="6" width="3" height="11" rx="1" fill="currentColor" opacity="0.75"/><rect x="14" y="3" width="3" height="14" rx="1" fill="currentColor"/></svg></span>
                     Analysis
                 </a>
-                <a href="estimates.html" class="sidebar__link">
+                <a href="predictions.html" class="sidebar__link">
                     <span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 15L8 8L12 12L15 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M15 7L17 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 2"/><circle cx="17" cy="5" r="1.5" fill="currentColor"/></svg></span>
-                    Estimates
+                    Forecasts
                     <span class="sidebar__link-badge">AI</span>
                 </a>
                 <a href="mock-trading.html" class="sidebar__link">
@@ -655,7 +659,7 @@
                 <div class="subdash-view active" id="subdashViewOverview">
                     <!-- Major Indices -->
                     <div class="dash-grid dash-grid--4" id="majorIndicesGrid" style="margin-bottom: 24px;">
-                        <!-- Filled by JS -->
+                        <div style="grid-column:1/-1; font-size:12px; color:var(--c-text-tertiary);">Loading index data…</div>
                     </div>
 
                     <!-- Middle Row: Heatmap + Sectors -->
@@ -668,7 +672,7 @@
                                 </div>
                             </div>
                             <div class="heatmap-grid" id="heatmapGrid">
-                                <!-- Filled by JS -->
+                                <div style="grid-column:1/-1; font-size:12px; color:var(--c-text-tertiary);">Loading heatmap…</div>
                             </div>
                         </div>
 
@@ -682,7 +686,7 @@
                                 </div>
                             </div>
                             <div id="sectorList">
-                                <!-- Filled by JS -->
+                                <div style="font-size:12px; color:var(--c-text-tertiary);">Loading sector data…</div>
                             </div>
                         </div>
                     </div>
@@ -727,23 +731,21 @@
                             <div class="api-banner__icon">EQ</div>
                             <div>
                                 <div class="api-banner__title">
-                                    Zerodha Kite Connect v3 Integration
-                                    <span class="market-status market-status--open" style="font-size: 11px; padding: 2px 8px;">
-                                        <span class="market-status__dot"></span> Live Feed Active
+                                    Indian Equity Market Data
+                                    <span class="market-status market-status--checking" data-market-status style="font-size: 11px; padding: 2px 8px;">
+                                        <span class="market-status__dot"></span><span data-market-status-text>NSE status</span>
                                     </span>
                                 </div>
                                 <div class="api-banner__desc">
-                                    Streaming real-time NSE/BSE quotes & historical candles via Kite API Key:
-                                    <span class="api-banner__key-pill">40fk01s422b5f4z9</span>
-                                    • Segment: <span class="api-banner__key-pill">EQUITY_CASH</span>
+                                    Equity quotes are loaded from the backend feed when available. No local price estimates are shown.
                                 </div>
                             </div>
                         </div>
                         <div class="api-banner__actions">
-                            <a href="/kite/login" target="_blank" class="api-banner__btn">
-                                Authorize Kite Session
-                            </a>
-                            <a href="https://kite.trade/docs/connect/v3/" target="_blank" class="api-banner__btn">
+                            <button type="button" class="api-banner__btn" onclick="document.getElementById('apiFeedBadge')?.click()">
+                                Broker status
+                            </button>
+                            <a href="https://kite.trade/docs/connect/v3/" target="_blank" rel="noopener" class="api-banner__btn">
                                 ↗ API Docs
                             </a>
                         </div>
@@ -753,7 +755,7 @@
                     <div class="subdash-kpi-grid" id="stocksKpiGrid">
                         <div class="dash-card stat-card">
                             <div class="dash-card__subtitle">Instruments Tracked</div>
-                            <div class="index-big-card__val" id="kpiStocksCount">20</div>
+                            <div class="index-big-card__val" id="kpiStocksCount">—</div>
                             <div class="breadth-row__label">Large-Cap Equities (NSE/BSE)</div>
                         </div>
                         <div class="dash-card stat-card">
@@ -799,7 +801,7 @@
                     </div>
 
                     <!-- Stocks Catalog Table -->
-                    <div class="catalog-table-wrap">
+                    <div class="catalog-table-wrap" data-catalog-table="stocks">
                         <table class="catalog-table" id="stocksCatalogTable">
                             <thead>
                                 <tr>
@@ -834,15 +836,13 @@
                             <div class="api-banner__icon">CR</div>
                             <div>
                                 <div class="api-banner__title">
-                                    Binance Official Spot API Integration
-                                    <span class="market-status market-status--open" style="font-size: 11px; padding: 2px 8px;">
-                                        <span class="market-status__dot"></span> Spot Streams Active
+                                    Crypto Market Data
+                                    <span class="market-status market-status--checking" id="cryptoFeedBadge" style="font-size: 11px; padding: 2px 8px;">
+                                        <span class="market-status__dot"></span><span id="cryptoFeedBadgeText">Checking feed…</span>
                                     </span>
                                 </div>
                                 <div class="api-banner__desc">
-                                    Real-time quotes, 24h ticker metrics & klines via Binance API Key:
-                                    <span class="api-banner__key-pill">DHtL5rlQ...F2F</span>
-                                    • Dual denomination: <span class="api-banner__key-pill">USDT &amp; INR</span>
+                                    USDT and INR pairs are shown only when the backend feed returns verified quotes.
                                 </div>
                             </div>
                         </div>
@@ -857,7 +857,7 @@
                     <div class="subdash-kpi-grid" id="cryptoKpiGrid">
                         <div class="dash-card stat-card">
                             <div class="dash-card__subtitle">Crypto Pairs Tracked</div>
-                            <div class="index-big-card__val" id="kpiCryptoCount">11</div>
+                            <div class="index-big-card__val" id="kpiCryptoCount">—</div>
                             <div class="breadth-row__label">Binance Spot Markets</div>
                         </div>
                         <div class="dash-card stat-card">
@@ -900,7 +900,7 @@
                     </div>
 
                     <!-- Crypto Catalog Table -->
-                    <div class="catalog-table-wrap">
+                    <div class="catalog-table-wrap" data-catalog-table="crypto">
                         <table class="catalog-table" id="cryptoCatalogTable">
                             <thead>
                                 <tr>
@@ -936,13 +936,13 @@
                             <div class="api-banner__icon">FX</div>
                             <div>
                                 <div class="api-banner__title">
-                                    Global Currency Rates &amp; Forex Feeds
-                                    <span class="market-status market-status--open" style="font-size: 11px; padding: 2px 8px;">
-                                        <span class="market-status__dot"></span> ECB Reference Rates
+                                    Global Currency Rates &amp; Forex
+                                    <span class="market-status market-status--checking" id="fxFeedBadge" style="font-size: 11px; padding: 2px 8px;">
+                                        <span class="market-status__dot"></span><span id="fxFeedBadgeText">Checking feed…</span>
                                     </span>
                                 </div>
                                 <div class="api-banner__desc">
-                                    Verified FX crosses against Indian Rupee (INR) via Frankfurter/ECB. Rates update from the live feed.
+                                    INR crosses are displayed only when the backend FX feed returns verified reference rates.
                                 </div>
                             </div>
                         </div>
@@ -1029,13 +1029,12 @@
                             <div>
                                 <div class="api-banner__title">
                                     Mutual Fund NAV Explorer
-                                    <span class="market-status market-status--open" style="font-size: 11px; padding: 2px 8px;">
-                                        <span class="market-status__dot"></span> AMFI Data
+                                    <span class="market-status market-status--checking" id="mfFeedBadge" style="font-size: 11px; padding: 2px 8px;">
+                                        <span class="market-status__dot"></span><span id="mfFeedBadgeText">Checking feed…</span>
                                     </span>
                                 </div>
                                 <div class="api-banner__desc">
-                                    Verified NAV history and point-to-point returns from
-                                    <span class="api-banner__key-pill">mfapi.in</span>. No estimated or modelled NAVs.
+                                    NAVs and returns are shown only when the backend fund feed returns verified values.
                                 </div>
                             </div>
                         </div>
@@ -1148,6 +1147,65 @@
         let mutualFundsData = [];
         let activeRegion = 'indian';
         let regionIndicesData = [];
+
+        // Catalog tables can be refreshed by live ticks. Don't rebuild their DOM
+        // while a pointer or focus interaction is in progress; queue the update.
+        const tableInteraction = {
+            stocks: { pointer: false, focus: false, queued: false },
+            crypto: { pointer: false, focus: false, queued: false }
+        };
+
+        function isTableInteracting(kind) {
+            const state = tableInteraction[kind];
+            return !!state && (state.pointer || state.focus);
+        }
+
+        function queueTableRerender(kind) {
+            if (tableInteraction[kind]) tableInteraction[kind].queued = true;
+        }
+
+        function flushQueuedRerender(kind) {
+            const state = tableInteraction[kind];
+            if (!state || isTableInteracting(kind) || !state.queued) return;
+            state.queued = false;
+            if (kind === 'stocks') renderStocksTable();
+            else renderCryptoTable();
+        }
+
+        function setFeedBadge(id, connected) {
+            const badge = document.getElementById(id);
+            const label = document.getElementById(`${id}Text`);
+            if (!badge) return;
+            badge.classList.remove('market-status--checking', 'market-status--connected', 'market-status--unavailable');
+            badge.classList.add(connected ? 'market-status--connected' : 'market-status--unavailable');
+            if (label) label.textContent = connected ? 'Feed connected' : 'Feed unavailable';
+        }
+
+        function setupTableInteractionGuards() {
+            document.querySelectorAll('.catalog-table-wrap[data-catalog-table]').forEach(wrap => {
+                const kind = wrap.getAttribute('data-catalog-table');
+                const state = tableInteraction[kind];
+                if (!state) return;
+
+                wrap.addEventListener('pointerdown', () => { state.pointer = true; });
+                wrap.addEventListener('pointerup', () => {
+                    state.pointer = false;
+                    flushQueuedRerender(kind);
+                });
+                wrap.addEventListener('pointercancel', () => {
+                    state.pointer = false;
+                    flushQueuedRerender(kind);
+                });
+                wrap.addEventListener('focusin', () => { state.focus = true; });
+                wrap.addEventListener('focusout', (e) => {
+                    if (wrap.contains(e.relatedTarget)) return;
+                    state.focus = false;
+                    flushQueuedRerender(kind);
+                });
+            });
+        }
+
+        setupTableInteractionGuards();
 
         function switchSubdashboard(tabName) {
             if (!subdashViews[tabName]) tabName = 'overview';
@@ -1298,6 +1356,10 @@
         }
 
         function renderStocksTable() {
+            if (isTableInteracting('stocks')) {
+                queueTableRerender('stocks');
+                return;
+            }
             const tbody = document.getElementById('stocksCatalogBody');
             if (!tbody) return;
 
@@ -1335,9 +1397,11 @@
 
             tbody.innerHTML = filtered.map(s => {
                 const isPos = s.change >= 0;
-                const high = s.high_24h || (s.price * 1.01);
-                const low = s.low_24h || (s.price * 0.99);
-                const rangePct = high > low ? Math.min(100, Math.max(0, ((s.price - low) / (high - low)) * 100)) : 50;
+                const high = Number.isFinite(Number(s.high_24h)) ? Number(s.high_24h) : null;
+                const low = Number.isFinite(Number(s.low_24h)) ? Number(s.low_24h) : null;
+                const rangePct = high !== null && low !== null && high > low
+                    ? Math.min(100, Math.max(0, ((s.price - low) / (high - low)) * 100))
+                    : null;
                 const volFormatted = s.volume ? (s.volume >= 10000000 ? (s.volume / 10000000).toFixed(2) + ' Cr' : (s.volume >= 100000 ? (s.volume / 100000).toFixed(2) + ' L' : s.volume.toLocaleString('en-IN'))) : '—';
                 const canvasId = `stockSpark_${s.symbol}`;
 
@@ -1371,11 +1435,11 @@
                     <td>
                         <div class="high-low-bar">
                             <div class="high-low-bar__labels">
-                                <span>L: ₹${low.toLocaleString('en-IN')}</span>
-                                <span>H: ₹${high.toLocaleString('en-IN')}</span>
+                                <span>L: ${low !== null ? '₹' + low.toLocaleString('en-IN') : '—'}</span>
+                                <span>H: ${high !== null ? '₹' + high.toLocaleString('en-IN') : '—'}</span>
                             </div>
                             <div class="high-low-bar__track">
-                                <div class="high-low-bar__fill" style="width: ${rangePct}%;"></div>
+                                <div class="high-low-bar__fill" style="width: ${rangePct === null ? 0 : rangePct}%;"></div>
                             </div>
                         </div>
                     </td>
@@ -1385,13 +1449,13 @@
                     </td>
                     <td>
                         <div class="action-btn-group">
-                            <a href="estimates.html?symbol=${s.symbol}" class="action-btn-sm action-btn-sm--primary" title="Run AI Estimate">
-                                🔮 Estimate
+                            <a href="predictions.html?symbol=${encodeURIComponent(s.symbol)}" class="action-btn-sm action-btn-sm--primary" title="Run forecast">
+                                🔮 Forecast
                             </a>
-                            <a href="analysis.html?cat=${s.symbol}" class="action-btn-sm" title="Technical Analysis">
+                            <a href="analysis.html?cat=stocks&symbol=${encodeURIComponent(s.symbol)}" class="action-btn-sm" title="Technical Analysis">
                                 Analyze
                             </a>
-                            <a href="mock-trading.html?symbol=${s.symbol}" class="action-btn-sm" title="Paper Trade">
+                            <a href="mock-trading.html?symbol=${encodeURIComponent(s.symbol)}" class="action-btn-sm" title="Paper Trade">
                                 Trade
                             </a>
                             <button class="action-btn-sm" data-watchlist-toggle="${s.symbol}" title="${window.Watchlist?.has(s.symbol) ? 'Remove from' : 'Add to'} watchlist">
@@ -1458,16 +1522,20 @@
                 window.apiClient.getCryptoCatalog().then(data => {
                     if (data && data.length > 0) {
                         cryptoCatalogData = data;
+                        setFeedBadge('cryptoFeedBadge', true);
                         updateCryptoKPIs();
                         renderCryptoTable();
                     } else {
+                        setFeedBadge('cryptoFeedBadge', false);
                         renderCryptoFallback();
                     }
                 }).catch(err => {
                     console.warn('[Crypto Catalog Live Feed Warning]:', err);
+                    setFeedBadge('cryptoFeedBadge', false);
                     renderCryptoFallback();
                 });
             } else {
+                setFeedBadge('cryptoFeedBadge', false);
                 renderCryptoFallback();
             }
         }
@@ -1513,6 +1581,10 @@
         }
 
         function renderCryptoTable() {
+            if (isTableInteracting('crypto')) {
+                queueTableRerender('crypto');
+                return;
+            }
             const tbody = document.getElementById('cryptoCatalogBody');
             if (!tbody) return;
 
@@ -1562,7 +1634,7 @@
                 const fmtPrice = (v) => v ? `${priceCur}${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}` : '—';
                 const rangePct = (c.high_24h && c.low_24h && c.high_24h > c.low_24h)
                     ? Math.max(0, Math.min(100, ((c.price - c.low_24h) / (c.high_24h - c.low_24h)) * 100))
-                    : 50;
+                    : null;
 
                 return `
                 <tr>
@@ -1600,7 +1672,7 @@
                                 <span>H: ${fmtPrice(c.high_24h)}</span>
                             </div>
                             <div class="high-low-bar__track">
-                                <div class="high-low-bar__fill" style="width: ${rangePct}%;"></div>
+                                <div class="high-low-bar__fill" style="width: ${rangePct === null ? 0 : rangePct}%;"></div>
                             </div>
                         </div>
                     </td>
@@ -1610,13 +1682,13 @@
                     </td>
                     <td>
                         <div class="action-btn-group">
-                            <a href="estimates.html?symbol=${c.symbol}" class="action-btn-sm action-btn-sm--primary" title="Run AI Estimate">
-                                🔮 Estimate
+                            <a href="predictions.html?symbol=${encodeURIComponent(c.symbol)}" class="action-btn-sm action-btn-sm--primary" title="Run forecast">
+                                🔮 Forecast
                             </a>
-                            <a href="analysis.html?cat=${c.symbol}" class="action-btn-sm" title="Technical Analysis">
+                            <a href="analysis.html?cat=crypto&symbol=${encodeURIComponent(c.symbol)}" class="action-btn-sm" title="Technical Analysis">
                                 Analyze
                             </a>
-                            <a href="mock-trading.html?symbol=${c.symbol}" class="action-btn-sm" title="Paper Trade">
+                            <a href="mock-trading.html?symbol=${encodeURIComponent(c.symbol)}" class="action-btn-sm" title="Paper Trade">
                                 Trade
                             </a>
                             <button class="action-btn-sm" data-watchlist-toggle="${c.symbol}" title="${window.Watchlist?.has(c.symbol) ? 'Remove from' : 'Add to'} watchlist">
@@ -1681,18 +1753,24 @@
         function loadCurrenciesCatalog() {
             if (currenciesCatalogData.length > 0) return;
             if (!window.apiClient || !window.apiClient.getCurrenciesCatalog) {
+                setFeedBadge('fxFeedBadge', false);
                 renderCurrenciesFallback();
                 return;
             }
             window.apiClient.getCurrenciesCatalog().then(data => {
                 if (data && data.length > 0) {
                     currenciesCatalogData = data;
+                    setFeedBadge('fxFeedBadge', true);
                     syncFxRates(data);
                     renderCurrenciesTable();
                 } else {
+                    setFeedBadge('fxFeedBadge', false);
                     renderCurrenciesFallback();
                 }
-            }).catch(() => renderCurrenciesFallback());
+            }).catch(() => {
+                setFeedBadge('fxFeedBadge', false);
+                renderCurrenciesFallback();
+            });
         }
 
         function renderCurrenciesFallback() {
@@ -1874,6 +1952,7 @@
             const client = window.apiClient;
             const fetchGrowth = client && (client.getFundGrowth || client.getMutualFunds);
             if (!fetchGrowth) {
+                setFeedBadge('mfFeedBadge', false);
                 renderMutualFundsEmpty('Mutual fund feed unavailable.');
                 return;
             }
@@ -1886,15 +1965,18 @@
             Promise.resolve(request).then(data => {
                 if (!data || !data.length) {
                     mutualFundsData = [];
+                    setFeedBadge('mfFeedBadge', false);
                     renderMutualFundsEmpty('No verified mutual fund NAVs returned.');
                     return;
                 }
                 mutualFundsData = enrichMutualFundScores(data);
+                setFeedBadge('mfFeedBadge', true);
                 renderBestBuy();
                 updateMutualFundKPIs();
                 renderMutualFundsTable();
             }).catch(() => {
                 mutualFundsData = [];
+                setFeedBadge('mfFeedBadge', false);
                 renderMutualFundsEmpty('Mutual fund feed unavailable right now.');
             });
         }
@@ -2114,9 +2196,13 @@
         // Heatmap: Populate with Real Market Quotes
         function renderHeatmap(quotes) {
             const heatmapGrid = document.getElementById('heatmapGrid');
-            if (!heatmapGrid || !quotes || quotes.length === 0) return;
+            if (!heatmapGrid) return;
+            if (!Array.isArray(quotes) || quotes.length === 0) {
+                heatmapGrid.innerHTML = '<div style="grid-column:1/-1; font-size:12px; color:var(--c-text-tertiary);">No verified heatmap quotes are available.</div>';
+                return;
+            }
             heatmapGrid.innerHTML = quotes.map(s => `
-                <div class="heatmap-cell" style="background: ${getHeatColor(s.change_pct)}; cursor:pointer;" onclick="window.location.href='estimates.html?symbol=${s.symbol}'" title="Click to estimate ${s.name || s.symbol}: ₹${s.price}">
+                <div class="heatmap-cell" style="background: ${getHeatColor(s.change_pct)}; cursor:pointer;" onclick="window.location.href='predictions.html?symbol=${encodeURIComponent(s.symbol)}'" title="View forecast for ${s.name || s.symbol}: ₹${s.price}">
                     <div class="heatmap-cell__sym">${s.symbol}</div>
                     <div class="heatmap-cell__pct">${s.change_pct > 0 ? '+' : ''}${s.change_pct}%</div>
                 </div>
@@ -2149,29 +2235,36 @@
         function renderSectors(tf = '1d') {
             const sectorList = document.getElementById('sectorList');
             if (!sectorList) return;
-            
-            if (window.apiClient) {
-                window.apiClient.getSectors().then(sectors => {
-                    if (sectors && sectors.length > 0) {
-                        const maxPct = Math.max(...sectors.map(s => Math.abs(s.change_pct)), 1.0);
-                        sectorList.innerHTML = sectors.map(s => `
+            sectorList.innerHTML = '<div style="font-size:12px;color:var(--c-text-tertiary);">Loading sector data…</div>';
+
+            if (!window.apiClient) {
+                sectorList.innerHTML = '<div style="font-size:12px;color:var(--c-text-tertiary);">Sector feed unavailable right now.</div>';
+                return;
+            }
+
+            window.apiClient.getSectors().then(sectors => {
+                if (Array.isArray(sectors) && sectors.length > 0) {
+                    const maxPct = Math.max(...sectors.map(s => Math.abs(Number(s.change_pct) || 0)), 1.0);
+                    sectorList.innerHTML = sectors.map(s => {
+                        const pct = Number(s.change_pct) || 0;
+                        return `
                             <div class="sector-row">
                                 <span class="sector-row__name">${s.sector}</span>
                                 <div class="sector-row__bar-wrap">
                                     <div class="sector-row__bar">
-                                        <div class="sector-row__bar-fill" style="width: ${(Math.abs(s.change_pct) / maxPct * 100)}%; background: ${s.positive ? '#00d09c' : '#ff5252'};"></div>
+                                        <div class="sector-row__bar-fill" style="width: ${(Math.abs(pct) / maxPct * 100)}%; background: ${pct >= 0 ? '#00d09c' : '#ff5252'};"></div>
                                     </div>
                                 </div>
-                                <span class="sector-row__pct ${s.positive ? 'positive' : 'negative'}">${s.change_pct > 0 ? '+' : ''}${s.change_pct}%</span>
+                                <span class="sector-row__pct ${pct >= 0 ? 'positive' : 'negative'}">${pct > 0 ? '+' : ''}${pct}%</span>
                             </div>
-                        `).join('');
-                    } else {
-                        sectorList.innerHTML = `<div style="font-size:12px;color:var(--c-text-tertiary);">Sector feed unavailable right now.</div>`;
-                    }
-                }).catch(() => {
+                        `;
+                    }).join('');
+                } else {
                     sectorList.innerHTML = `<div style="font-size:12px;color:var(--c-text-tertiary);">Sector feed unavailable right now.</div>`;
-                });
-            }
+                }
+            }).catch(() => {
+                sectorList.innerHTML = `<div style="font-size:12px;color:var(--c-text-tertiary);">Sector feed unavailable right now.</div>`;
+            });
         }
 
         renderSectors('1d');
@@ -2306,7 +2399,9 @@
         // ========================================================
         function applyLiveTicks(ticks, type = 'TICK') {
             if (!Array.isArray(ticks) || !ticks.length) return;
-            const bySymbol = new Map(ticks.map(q => [q.symbol, q]));
+            const verified = ticks.filter(q => q && !q.is_simulated && !q.simulated && q.tick_source !== 'simulated_live');
+            if (!verified.length) return;
+            const bySymbol = new Map(verified.map(q => [q.symbol, q]));
 
             if (stocksCatalogData.length) {
                 stocksCatalogData = stocksCatalogData.map(s => {
@@ -2394,7 +2489,7 @@
             if (!window.apiClient || !window.apiClient.getLiveQuote) return rows;
             return rows.map(s => {
                 const q = window.apiClient.getLiveQuote(s.symbol || s.name);
-                if (!q) return s;
+                if (!q || q.is_simulated || q.simulated || q.tick_source === 'simulated_live') return s;
                 const isInr = s.quote === 'INR' || (s.symbol || '').endsWith('INR');
                 const usdInr = fxRates.USD || 0;
                 return {
@@ -2426,7 +2521,10 @@
                 if (idx && idx.length && activeRegion === 'indian') {
                     regionIndicesData = idx.map(i => {
                         const q = window.apiClient.getLiveQuote(i.name);
-                        return q ? { ...i, symbol: i.name, value: q.price, change: q.change, change_pct: q.change_pct, positive: q.change >= 0 } : { ...i, symbol: i.name };
+                        const verified = q && !q.is_simulated && !q.simulated && q.tick_source !== 'simulated_live';
+                        return verified
+                            ? { ...i, symbol: i.name, value: q.price, change: q.change, change_pct: q.change_pct, positive: q.change >= 0 }
+                            : { ...i, symbol: i.name };
                     });
                     renderIndices(regionIndicesData);
                 }
@@ -2439,17 +2537,23 @@
             }
             if (window.apiClient.getCryptoCatalog) {
                 window.apiClient.getCryptoCatalog().then(d => {
-                    if (d && d.length) { cryptoCatalogData = mergeLivePrices(d); updateCryptoKPIs(); renderCryptoTable(); }
-                }).catch(() => {});
+                    if (d && d.length) {
+                        cryptoCatalogData = mergeLivePrices(d);
+                        setFeedBadge('cryptoFeedBadge', true);
+                        updateCryptoKPIs();
+                        renderCryptoTable();
+                    }
+                }).catch(() => setFeedBadge('cryptoFeedBadge', false));
             }
             if (window.apiClient.getCurrenciesCatalog) {
                 window.apiClient.getCurrenciesCatalog().then(d => {
                     if (d && d.length) {
                         currenciesCatalogData = mergeLivePrices(d);
+                        setFeedBadge('fxFeedBadge', true);
                         syncFxRates(currenciesCatalogData);
                         renderCurrenciesTable();
                     }
-                }).catch(() => {});
+                }).catch(() => setFeedBadge('fxFeedBadge', false));
             }
             loadMarketBreadth();
             loadFiiDii();

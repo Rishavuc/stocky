@@ -466,9 +466,9 @@
                         <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                     </button>
 
-                    <button type="button" class="auth-btn-demo" id="btnDemoLogin" onclick="handleDemoLogin()">
-                        <span>1-click demo login (₹10,00,000 Portfolio)</span>
-                    </button>
+                    <a href="mock-trading.html" class="auth-btn-demo" style="text-decoration:none; text-align:center;">
+                        <span>Try paper trading (no live account required)</span>
+                    </a>
                 </form>
 
                 <!-- REGISTER FORM (Hidden by default) -->
@@ -540,14 +540,14 @@
                 </div>
 
                 <div class="auth-sso-grid">
-                    <a href="https://kite.zerodha.com/connect/login?api_key=40fk01s422b5f4z9&v=3" target="_blank" class="auth-sso-btn" title="Login with Zerodha Kite Connect">
+                    <button type="button" class="auth-sso-btn" id="btnKiteLogin" onclick="handleKiteLogin()" title="Get a Zerodha Kite login link from the server">
                         <svg viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="4" fill="#E65100"/><path d="M6 12L12 6L18 12L12 18Z" fill="#FFF"/></svg>
                         <span>Zerodha Kite</span>
-                    </a>
-                    <button type="button" class="auth-sso-btn" onclick="handleBinanceQuickLogin()" title="Authenticate with Binance Spot API">
-                        <svg viewBox="0 0 24 24" fill="#F0B90B"><path d="M12 3L8.5 6.5L12 10L15.5 6.5L12 3ZM5 10L1.5 13.5L5 17L8.5 13.5L5 10ZM19 10L15.5 13.5L19 17L22.5 13.5L19 10ZM12 14L8.5 17.5L12 21L15.5 17.5L12 14Z"/></svg>
-                        <span>Binance API</span>
                     </button>
+                    <a href="markets.html?type=crypto" class="auth-sso-btn" style="text-decoration:none;" title="View crypto market data">
+                        <svg viewBox="0 0 24 24" fill="#F0B90B"><path d="M12 3L8.5 6.5L12 10L15.5 6.5L12 3ZM5 10L1.5 13.5L5 17L8.5 13.5L5 10ZM19 10L15.5 13.5L19 17L22.5 13.5L19 10ZM12 14L8.5 17.5L12 21L15.5 17.5L12 14Z"/></svg>
+                        <span>Crypto Markets</span>
+                    </a>
                 </div>
             </div>
         </main>
@@ -694,56 +694,31 @@
         }
     }
 
-    async function handleDemoLogin() {
+    async function handleKiteLogin() {
         clearAlert();
-        const demoBtn = document.getElementById('btnDemoLogin');
-        demoBtn.disabled = true;
-        demoBtn.innerHTML = `<span>Connecting demo terminal...</span>`;
-
-        try {
-            const res = await window.apiClient.login('demo@investorseye.com', 'demo');
-            if (res && res.success) {
-                showAlert('✓ Demo Trader session activated with ₹10,00,000 cash balance!', true);
-                setTimeout(() => {
-                    window.location.href = getRedirectTarget();
-                }, 600);
-            } else {
-                showAlert('Demo login notice: Launching in guest sandbox mode.', true);
-                window.apiClient.setAuthSession('demo_token', {
-                    name: 'Demo Trader',
-                    email: 'demo@investorseye.com',
-                    plan: 'Institutional Alpha',
-                    avatar: 'DT'
-                });
-                setTimeout(() => window.location.href = getRedirectTarget(), 600);
-            }
-        } catch (e) {
-            window.apiClient.setAuthSession('demo_token', {
-                name: 'Demo Trader',
-                email: 'demo@investorseye.com',
-                plan: 'Institutional Alpha',
-                avatar: 'DT'
-            });
-            showAlert('✓ Sandbox authenticated! Redirecting...', true);
-            setTimeout(() => window.location.href = getRedirectTarget(), 600);
+        const btn = document.getElementById('btnKiteLogin');
+        if (!window.apiClient) {
+            showAlert('Broker connection service is unavailable.');
+            return;
         }
-    }
-
-    function handleBinanceQuickLogin() {
-        showAlert('✓ Binance live feeds verified with SPOT credentials. Redirecting to crypto analysis...', true);
-        setTimeout(() => {
-            window.location.href = 'analysis.html?cat=crypto';
-        }, 600);
+        if (btn) btn.disabled = true;
+        try {
+            const res = await window.apiClient.getKiteLoginUrl();
+            if (res && res.login_url) {
+                window.open(res.login_url, '_blank', 'noopener');
+                showAlert('Kite login link opened. Sign in with Zerodha to continue.', true);
+            } else {
+                showAlert('Kite login is not configured on this server.');
+            }
+        } catch (err) {
+            showAlert(err.message || 'Could not get a Kite login link');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
     }
 
     function handleForgotPassword() {
-        const email = document.getElementById('loginUsername').value.trim();
-        if (!email) {
-            showAlert('Enter your email address in the field above to receive a reset link.');
-            document.getElementById('loginUsername').focus();
-        } else {
-            showAlert(`Password reset link sent to ${email}. Check your inbox!`, true);
-        }
+        showAlert('Password reset is not available in this deployment. Contact your administrator.');
     }
 
     // ---------- Google Sign-In ----------

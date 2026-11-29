@@ -1,6 +1,6 @@
 import math
 from typing import Dict, List, Any, Tuple
-from app.services.market_ingest import market_ingest
+from app.services.market_ingest import CRYPTO_MAP, market_ingest
 from app.schemas.schemas import TechnicalAnalysisResponse, IndicatorItem, OptionChainResponse, OptionChainItem
 
 
@@ -135,7 +135,9 @@ class AnalysisEngine:
 
         is_crypto = ("USDT" in sym or sym.endswith("INR")
                      or sym.startswith("BTC") or sym.startswith("ETH") or sym.startswith("SOL"))
-        curr = "$" if is_crypto else "₹"
+        quote_ccy = str(CRYPTO_MAP.get(sym, {}).get("quote") or "").upper()
+        # INR pairs are rupee denominated; only USDT/USD crypto uses "$".
+        curr = "₹" if (quote_ccy == "INR" or sym.endswith("INR")) else ("$" if is_crypto else "₹")
 
         # ---- RSI (14, Wilder) ----
         rsi_val = round(_rsi_wilder(closes, 14), 1)

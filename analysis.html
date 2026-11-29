@@ -92,7 +92,7 @@
                 <div class="sidebar__section-label">Main</div>
                 <a href="markets.html" class="sidebar__link"><span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 17L8 10L12 14L17 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Markets</a>
                 <a href="analysis.html" class="sidebar__link active"><span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="10" width="3" height="7" rx="1" fill="currentColor" opacity="0.5"/><rect x="8.5" y="6" width="3" height="11" rx="1" fill="currentColor" opacity="0.75"/><rect x="14" y="3" width="3" height="14" rx="1" fill="currentColor"/></svg></span>Analysis</a>
-                <a href="estimates.html" class="sidebar__link"><span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 15L8 8L12 12L15 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M15 7L17 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 2"/><circle cx="17" cy="5" r="1.5" fill="currentColor"/></svg></span>Estimates<span class="sidebar__link-badge">AI</span></a>
+                <a href="predictions.html" class="sidebar__link"><span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 15L8 8L12 12L15 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M15 7L17 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 2"/><circle cx="17" cy="5" r="1.5" fill="currentColor"/></svg></span>Forecasts<span class="sidebar__link-badge">AI</span></a>
                 <a href="mock-trading.html" class="sidebar__link"><span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 8H17" stroke="currentColor" stroke-width="1" opacity="0.3"/><text x="10" y="14" text-anchor="middle" fill="currentColor" font-size="6" font-weight="700">MOCK</text></svg></span>Mock Trading<span class="sidebar__link-badge--new sidebar__link-badge">New</span></a>
                 <a href="courses.html" class="sidebar__link"><span class="sidebar__link-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M2 7L10 3L18 7L10 11Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 8.5V14C5 14 7 16 10 16C13 16 15 14 15 14V8.5" stroke="currentColor" stroke-width="1.5"/></svg></span>Learn</a>
                 <div class="sidebar__section-label">Quick Tools</div>
@@ -255,11 +255,11 @@
                 <div id="analysisPanel">
                     <div class="page-header fade-in stagger-5">
                         <div>
-                            <h2 class="page-header__title" style="font-size: 22px;">RELIANCE — Stock Analysis</h2>
-                            <p class="page-header__subtitle">Reliance Industries Limited · NSE</p>
+                            <h2 class="page-header__title" style="font-size: 22px;">Analysis</h2>
+                            <p class="page-header__subtitle">Search for an instrument to load verified data</p>
                         </div>
                         <div class="page-header__actions">
-                            <button class="btn btn--outline btn--sm" id="btnAddAnalysisWatchlist" data-watchlist-toggle="RELIANCE">+ Add to Watchlist</button>
+                            <button class="btn btn--outline btn--sm" id="btnAddAnalysisWatchlist" data-watchlist-toggle="">+ Add to Watchlist</button>
                             <button class="btn btn--primary btn--sm" id="btnFullReport">Full Report</button>
                         </div>
                     </div>
@@ -268,27 +268,27 @@
                     <div class="dash-grid dash-grid--4" style="margin-bottom: 24px;">
                         <div class="dash-card stat-card fade-in stagger-1">
                             <div class="stat-card__icon stat-card__icon--green"><svg viewBox="0 0 20 20" fill="none"><text x="10" y="15" text-anchor="middle" fill="currentColor" font-size="14" font-weight="700">₹</text></svg></div>
-                            <div class="stat-card__value">₹2,456.70</div>
+                            <div class="stat-card__value">—</div>
                             <div class="stat-card__label">Current Price</div>
-                            <span class="stat-card__trend positive">▲ +3.32% today</span>
+                            <span class="stat-card__trend">Awaiting verified quote</span>
                         </div>
                         <div class="dash-card stat-card fade-in stagger-2">
                             <div class="stat-card__icon stat-card__icon--blue"><svg viewBox="0 0 20 20" fill="none"><path d="M3 17L8 10L12 14L17 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
-                            <div class="stat-card__value">₹16.8T</div>
-                            <div class="stat-card__label">Market Cap</div>
-                            <span class="stat-card__trend" style="color:var(--c-text-tertiary)">Mega Cap</span>
+                            <div class="stat-card__value">—</div>
+                            <div class="stat-card__label">Day Range</div>
+                            <span class="stat-card__trend" style="color:var(--c-text-tertiary)">Awaiting verified quote</span>
                         </div>
                         <div class="dash-card stat-card fade-in stagger-3">
                             <div class="stat-card__icon stat-card__icon--purple"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="10" width="3" height="7" rx="1" fill="currentColor" opacity="0.5"/><rect x="8.5" y="6" width="3" height="11" rx="1" fill="currentColor" opacity="0.75"/><rect x="14" y="3" width="3" height="14" rx="1" fill="currentColor"/></svg></div>
-                            <div class="stat-card__value">28.4</div>
-                            <div class="stat-card__label">P/E Ratio</div>
-                            <span class="stat-card__trend" style="color:var(--c-orange)">Above Industry Avg</span>
+                            <div class="stat-card__value">—</div>
+                            <div class="stat-card__label">Composite Signal</div>
+                            <span class="stat-card__trend" style="color:var(--c-text-tertiary)">Awaiting indicators</span>
                         </div>
                         <div class="dash-card stat-card fade-in stagger-4">
                             <div class="stat-card__icon stat-card__icon--orange"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" fill="currentColor" font-size="9" font-weight="700">%</text></svg></div>
-                            <div class="stat-card__value">0.32%</div>
-                            <div class="stat-card__label">Dividend Yield</div>
-                            <span class="stat-card__trend" style="color:var(--c-text-tertiary)">₹8.00 per share</span>
+                            <div class="stat-card__value">—</div>
+                            <div class="stat-card__label">20D Avg Volume</div>
+                            <span class="stat-card__trend" style="color:var(--c-text-tertiary)">Awaiting indicators</span>
                         </div>
                     </div>
 
@@ -513,7 +513,7 @@
     }
 
     function renderHeader() {
-        const title = `${currentSymbol} — Technical Analysis`;
+        const title = currentSymbol ? `${currentSymbol} — Technical Analysis` : 'Analysis';
         const subtitleParts = [currentQuote?.name || currentSymbol];
         if (currentQuote?.source) subtitleParts.push(`Source: ${currentQuote.source}`);
         if (currentQuote?.is_synthetic) subtitleParts.push('Delayed fallback quote');
@@ -522,8 +522,8 @@
 
         const btn = document.getElementById('btnAddAnalysisWatchlist');
         if (btn && window.Watchlist) {
-            const added = window.Watchlist.has(currentSymbol);
-            btn.dataset.watchlistToggle = currentSymbol;
+            const added = currentSymbol && window.Watchlist.has(currentSymbol);
+            btn.dataset.watchlistToggle = currentSymbol || '';
             btn.textContent = added ? '★ In Watchlist' : '+ Add to Watchlist';
         }
     }
@@ -548,16 +548,55 @@
             }
         };
 
-        const chg = Number(quote.change_pct || 0);
-        const high = Number(quote.high_24h || 0);
-        const low = Number(quote.low_24h || 0);
+        const chg = Number(quote.change_pct);
+        const high = Number(quote.high_24h);
+        const low = Number(quote.low_24h);
         const avgVolText = tech.ratios?.['Avg Volume (20D)'] || '—';
         const atrText = tech.ratios?.['Volatility (ATR 14)'] || '—';
+        const hasChange = Number.isFinite(chg);
 
-        setCard(0, 'Live Price', money(quote.price), `${chg >= 0 ? '▲ +' : '▼ '}${chg.toFixed(2)}% today`, chg >= 0 ? 'positive' : 'negative');
-        setCard(1, 'Day Range', high && low ? `${money(high)} / ${money(low)}` : '—', quote.source || 'verified feed');
-        setCard(2, 'Composite Signal', String(tech.summary_signal || '—').replace(/_/g, ' '), 'From 4 real indicators', String(tech.summary_signal || '').includes('SELL') ? 'negative' : 'positive');
-        setCard(3, '20D Avg Volume', avgVolText, `ATR: ${atrText}`);
+        setCard(0, 'Live Price', money(quote.price), hasChange ? `${chg >= 0 ? '▲ +' : '▼ '}${chg.toFixed(2)}% today` : 'Awaiting verified quote', hasChange ? (chg >= 0 ? 'positive' : 'negative') : '');
+        setCard(1, 'Day Range', Number.isFinite(high) && Number.isFinite(low) ? `${money(high)} / ${money(low)}` : '—', quote.source || 'Awaiting verified quote');
+        setCard(2, 'Composite Signal', String(tech.summary_signal || '—').replace(/_/g, ' '), tech.summary_signal ? 'From backend indicators' : 'Awaiting indicators', String(tech.summary_signal || '').includes('SELL') ? 'negative' : 'positive');
+        setCard(3, '20D Avg Volume', avgVolText, atrText !== '—' ? `ATR: ${atrText}` : 'Awaiting indicators');
+    }
+
+    function showMessage(selector, message) {
+        const el = document.querySelector(selector);
+        if (!el) return;
+        el.replaceChildren();
+        const row = document.createElement('div');
+        row.style.padding = '18px';
+        row.style.fontSize = '12px';
+        row.style.color = 'var(--c-text-secondary)';
+        row.textContent = message;
+        el.appendChild(row);
+    }
+
+    function showAnalysisUnavailable(message = 'Analysis feed unavailable') {
+        setNodeText('#analysisPanel .page-header__title', message);
+        setNodeText('#analysisPanel .page-header__subtitle', 'The analysis service could not be reached. No values are substituted.');
+        renderStats();
+        showMessage('#indicatorGrid', message);
+        showMessage('#ratioGrid', message);
+        drawLineChart('priceChart', [], []);
+        renderVolumeChart([]);
+    }
+
+    function showCategoryPrompt(key) {
+        const labels = { stocks: 'Stocks', fno: 'F&O', crypto: 'Crypto' };
+        const label = labels[key] || 'Analysis';
+        currentSymbol = '';
+        setNodeText('#analysisPanel .page-header__title', `${label} Analysis`);
+        setNodeText('#analysisPanel .page-header__subtitle', 'Enter a symbol above or open a symbol from Markets to load verified data.');
+        currentQuote = null;
+        currentTech = null;
+        currentCandles = [];
+        renderStats();
+        showMessage('#indicatorGrid', 'Choose a symbol to see indicators.');
+        showMessage('#ratioGrid', 'Choose a symbol to see ratios.');
+        drawLineChart('priceChart', [], []);
+        renderVolumeChart([]);
     }
 
     function renderIndicators() {
@@ -630,14 +669,21 @@
     }
 
     async function loadAnalysis(symbol) {
-        currentSymbol = String(symbol || 'RELIANCE').toUpperCase().trim();
+        currentSymbol = String(symbol || '').toUpperCase().trim();
+        if (!currentSymbol) {
+            showCategoryPrompt('stocks');
+            return;
+        }
         const input = document.getElementById('analysisSearchInput');
         if (input) input.value = currentSymbol;
 
         setNodeText('#analysisPanel .page-header__title', `${currentSymbol} — Loading verified data…`);
         setNodeText('#analysisPanel .page-header__subtitle', 'Fetching live quote, candles, and indicators');
 
-        if (!window.apiClient) return;
+        if (!window.apiClient) {
+            showAnalysisUnavailable();
+            return;
+        }
         try {
             const [quote, tech, candles] = await Promise.all([
                 window.apiClient.getQuote(currentSymbol),
@@ -801,14 +847,16 @@
 
     function showAnalysis(type) {
         const key = String(type || '').toLowerCase();
-        const shortcuts = { stocks: 'RELIANCE', fno: 'NIFTY 50', crypto: 'BTCUSDT' };
         if (key === 'mf') {
             showFundPanel(true);
             return;
         }
         showFundPanel(false);
-        const sym = shortcuts[key] || String(type || '').toUpperCase().trim() || 'RELIANCE';
-        loadAnalysis(sym);
+        if (['stocks', 'fno', 'crypto'].includes(key)) {
+            showCategoryPrompt(key);
+        } else {
+            loadAnalysis(type);
+        }
         document.getElementById('analysisPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
@@ -837,12 +885,28 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+        if (!window.apiClient) {
+            showAnalysisUnavailable();
+            return;
+        }
+
         const params = new URLSearchParams(window.location.search);
         const cat = params.get('cat') || '';
-        if (cat.toLowerCase() === 'mf') {
+        const symbol = params.get('symbol') || '';
+        const knownCats = ['stocks', 'fno', 'mf', 'crypto'];
+        const catLower = cat.toLowerCase();
+
+        if (catLower === 'mf') {
             showAnalysis('mf');
+        } else if (symbol) {
+            showAnalysis(symbol);
+        } else if (knownCats.includes(catLower)) {
+            showAnalysis(catLower);
+        } else if (cat) {
+            // [cat]=SYMBOL is supported as a shorthand for [symbol]=SYMBOL.
+            showAnalysis(cat);
         } else {
-            loadAnalysis(params.get('symbol') || 'RELIANCE');
+            showCategoryPrompt('stocks');
         }
 
         const fundSearch = document.getElementById('fundSearchInput');
@@ -889,7 +953,10 @@
         const reportBtn = document.getElementById('btnFullReport');
         if (reportBtn) reportBtn.addEventListener('click', exportAnalysis);
 
-        window.addEventListener('analysis:symbol', (e) => loadAnalysis(e.detail?.symbol || 'RELIANCE'));
+        window.addEventListener('analysis:symbol', (e) => {
+            const sym = String(e.detail?.symbol || '').trim();
+            if (sym) loadAnalysis(sym);
+        });
 
         if (window.Watchlist) {
             window.Watchlist.onChange(renderHeader);
@@ -897,7 +964,8 @@
 
         if (window.apiClient) {
             window.apiClient.onTick((ticks) => {
-                const tick = (ticks || []).find(t => t.symbol === currentSymbol);
+                const tick = (ticks || []).find(t => t.symbol === currentSymbol &&
+                    !t.is_simulated && !t.simulated && t.tick_source !== 'simulated_live');
                 if (!tick || !currentQuote) return;
                 currentQuote = { ...currentQuote, ...tick };
                 renderStats();

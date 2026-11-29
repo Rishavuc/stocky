@@ -21,9 +21,10 @@ class QuoteResponse(BaseModel):
     price: float
     change: float
     change_pct: float
-    high_24h: float
-    low_24h: float
-    volume: float
+    # Optional because verified feeds do not always publish a session high/low.
+    high_24h: Optional[float] = None
+    low_24h: Optional[float] = None
+    volume: float = 0.0
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     source: str = "unknown"
     is_synthetic: bool = False
@@ -104,7 +105,7 @@ class PredictionResponse(BaseModel):
     expected_return_pct: float
     lower_bound: float
     upper_bound: float
-    confidence_score: float
+    confidence_score: Optional[float] = None
     accuracy_metrics: Dict[str, Any] # mae, rmse, r2, win_rate
     forecast_points: List[PredictionPoint]
     predictions: List[PredictionPoint] = []  # alias of forecast_points for client compatibility
@@ -158,7 +159,7 @@ class PaperPortfolioResponse(BaseModel):
     pending_orders: List[Dict[str, Any]] = []
     # Cash is always INR; crypto positions are priced in USDT and converted
     # with this rate, so the UI can do the same maths.
-    usd_inr_rate: float = 1.0
+    usd_inr_rate: Optional[float] = None
 
 # ========================================================
 # BROKER & UNIFIED TRADE BOOK SCHEMAS
@@ -184,9 +185,25 @@ class UnifiedTradeItem(BaseModel):
 # ========================================================
 class AlertCreateRequest(BaseModel):
     symbol: str
-    condition_type: str
-    target_value: float
-    channels: str = "telegram,email"
+    condition_type: Literal["PRICE_CROSSES_ABOVE", "PRICE_CROSSES_BELOW"]
+    target_value: float = Field(gt=0)
+    channels: str = "in_app"
+
+    @field_validator("symbol", "condition_type", "channels", mode="before")
+    @classmethod
+    def _normalise(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("channels")
+    @classmethod
+    def _known_channels(cls, v: str) -> str:
+        allowed = {"in_app", "telegram"}
+        chosen = [c.strip().lower() for c in v.split(",") if c.strip()]
+        unknown = [c for c in chosen if c not in allowed]
+        if unknown:
+            raise ValueError("Supported alert channels are in_app and telegram")
+        return ",".join(chosen) if chosen else "in_app"
+
 
 class AlertRuleResponse(BaseModel):
     id: int
@@ -196,6 +213,19 @@ class AlertRuleResponse(BaseModel):
     channels: str
     active: bool
     created_at: datetime
+    last_triggered_at: Optional[datetime] = None
+    trigger_count: int = 0
+
+
+class AlertEventResponse(BaseModel):
+    id: int
+    symbol: str
+    message: str
+    channels: str
+    trigger_price: Optional[float] = None
+    fired_at: datetime
+    status: str
+    error: Optional[str] = None
 
 # ========================================================
 # LEARN & QUIZ SCHEMAS

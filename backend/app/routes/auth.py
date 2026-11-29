@@ -9,8 +9,17 @@ import secrets
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from fastapi.concurrency import run_in_threadpool
-from google.oauth2 import id_token as google_id_token
-from google.auth.transport import requests as google_requests
+
+# Google auth is optional: the rest of the API must import and run even when
+# google-auth is not installed locally. Production includes it in requirements.
+try:
+    from google.oauth2 import id_token as google_id_token
+    from google.auth.transport import requests as google_requests
+    GOOGLE_AUTH_AVAILABLE = True
+except ImportError:
+    google_id_token = None
+    google_requests = None
+    GOOGLE_AUTH_AVAILABLE = False
 
 from app.config import settings, is_configured
 from app.security import issue_session_token, optional_user_id, current_user_id
@@ -259,7 +268,7 @@ class GoogleLoginRequest(BaseModel):
     credential: str  # the ID token (JWT) Google's button hands the browser
 
 def google_enabled() -> bool:
-    return is_configured(settings.GOOGLE_CLIENT_ID)
+    return GOOGLE_AUTH_AVAILABLE and is_configured(settings.GOOGLE_CLIENT_ID)
 
 @router.get("/google/config")
 async def google_config():

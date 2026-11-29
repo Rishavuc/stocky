@@ -52,7 +52,7 @@
             <nav class="navbar__nav" id="navMenu">
                 <a href="markets.html" class="navbar__link" data-section="markets">Markets</a>
                 <a href="analysis.html" class="navbar__link" data-section="analysis">Analysis</a>
-                <a href="estimates.html" class="navbar__link" data-section="predictions">Estimates</a>
+                <a href="predictions.html" class="navbar__link" data-section="predictions">Forecasts</a>
                 <a href="mock-trading.html" class="navbar__link" data-section="mock-trading">Mock Trading</a>
                 <a href="courses.html" class="navbar__link" data-section="courses">Learn</a>
             </nav>
@@ -128,12 +128,12 @@
                 </div>
                 <div class="hero__stats">
                     <div class="hero__stat">
-                        <span class="hero__stat-number" data-target="116">0</span>
+                        <span class="hero__stat-number" id="heroTrackedCount">—</span>
                         <span class="hero__stat-label">Stocks Tracked</span>
                     </div>
                     <div class="hero__stat-divider"></div>
                     <div class="hero__stat">
-                        <span class="hero__stat-number" data-target="60">0</span>%
+                        <span class="hero__stat-number">—</span>%
                         <span class="hero__stat-label">Estimate Accuracy</span>
                     </div>
                 </div>
@@ -143,25 +143,25 @@
                 <div class="hero__mini-chart-card">
                     <div class="hero__mini-chart-header">
                         <span class="hero__mini-chart-title">NIFTY 50</span>
-                        <span class="hero__mini-chart-value positive" id="heroNiftyVal">22,456.80</span>
+                        <span class="hero__mini-chart-value" id="heroNiftyVal">—</span>
                     </div>
-                    <span class="hero__mini-chart-change positive" id="heroNiftyChange">+1.24%</span>
+                    <span class="hero__mini-chart-change" id="heroNiftyChange">—</span>
                     <canvas id="heroChartNifty" class="hero__mini-canvas"></canvas>
                 </div>
                 <div class="hero__mini-chart-card">
                     <div class="hero__mini-chart-header">
                         <span class="hero__mini-chart-title">SENSEX</span>
-                        <span class="hero__mini-chart-value positive" id="heroSensexVal">73,890.45</span>
+                        <span class="hero__mini-chart-value" id="heroSensexVal">—</span>
                     </div>
-                    <span class="hero__mini-chart-change positive" id="heroSensexChange">+0.98%</span>
+                    <span class="hero__mini-chart-change" id="heroSensexChange">—</span>
                     <canvas id="heroChartSensex" class="hero__mini-canvas"></canvas>
                 </div>
                 <div class="hero__mini-chart-card">
                     <div class="hero__mini-chart-header">
                         <span class="hero__mini-chart-title">BANK NIFTY</span>
-                        <span class="hero__mini-chart-value negative" id="heroBankNiftyVal">47,234.15</span>
+                        <span class="hero__mini-chart-value" id="heroBankNiftyVal">—</span>
                     </div>
-                    <span class="hero__mini-chart-change negative" id="heroBankNiftyChange">-0.42%</span>
+                    <span class="hero__mini-chart-change" id="heroBankNiftyChange">—</span>
                     <canvas id="heroChartBankNifty" class="hero__mini-canvas"></canvas>
                 </div>
             </div>
@@ -207,12 +207,8 @@
                     <h3 class="category-card__title">Stocks</h3>
                     <p class="category-card__desc">Analyze 5000+ NSE & BSE listed stocks with technical indicators, fundamentals & peer comparison.</p>
                     <div class="category-card__stats">
-                        <span class="category-card__stat">
-                            <span class="positive">▲ 2,841</span> advancing
-                        </span>
-                        <span class="category-card__stat">
-                            <span class="negative">▼ 1,204</span> declining
-                        </span>
+                        <span class="category-card__stat">Breadth: <span>—</span></span>
+                        <span class="category-card__stat">Feed: <span>checking…</span></span>
                     </div>
                     <a href="analysis.html?cat=stocks" class="category-card__link">Explore Stocks →</a>
                 </div>
@@ -224,8 +220,8 @@
                     <h3 class="category-card__title">F&O</h3>
                     <p class="category-card__desc">Options chain, OI analysis, PCR ratios, max pain calculator & strategy builder for derivatives.</p>
                     <div class="category-card__stats">
-                        <span class="category-card__stat">PCR: <span class="positive">1.28</span></span>
-                        <span class="category-card__stat">Max Pain: <span>22,400</span></span>
+                        <span class="category-card__stat">PCR: <span>—</span></span>
+                        <span class="category-card__stat">Max Pain: <span>—</span></span>
                     </div>
                     <a href="analysis.html?cat=fno" class="category-card__link">Explore F&O →</a>
                 </div>
@@ -237,8 +233,8 @@
                     <h3 class="category-card__title">Mutual Funds</h3>
                     <p class="category-card__desc">Compare NAVs, analyze fund performance, SIP calculator & category-wise returns across AMCs.</p>
                     <div class="category-card__stats">
-                        <span class="category-card__stat">Top Fund: <span class="positive">+28.4%</span></span>
-                        <span class="category-card__stat">1Y Avg: <span class="positive">+18.2%</span></span>
+                        <span class="category-card__stat">Top Fund: <span>—</span></span>
+                        <span class="category-card__stat">1Y Avg: <span>—</span></span>
                     </div>
                     <a href="analysis.html?cat=mf" class="category-card__link">Explore MF →</a>
                 </div>
@@ -250,8 +246,8 @@
                     <h3 class="category-card__title">Crypto</h3>
                     <p class="category-card__desc">Track 200+ cryptocurrencies. On-chain analytics, sentiment analysis & correlation with traditional markets.</p>
                     <div class="category-card__stats">
-                        <span class="category-card__stat">BTC: <span class="positive">$67,240</span></span>
-                        <span class="category-card__stat">ETH: <span class="negative">$3,180</span></span>
+                        <span class="category-card__stat">BTC: <span>—</span></span>
+                        <span class="category-card__stat">ETH: <span>—</span></span>
                     </div>
                     <a href="analysis.html?cat=crypto" class="category-card__link">Explore Crypto →</a>
                 </div>
@@ -316,7 +312,7 @@
                         </svg>
                     </div>
                     <h3 class="feature-card__title">LSTM Price Estimates</h3>
-                    <p class="feature-card__desc">Our deep learning LSTM neural network analyzes historical patterns to forecast future price movements, with historical validation accuracy typically in the 55–65% band.</p>
+                    <p class="feature-card__desc">Our deep learning LSTM neural network analyzes historical price patterns to forecast future movements, with walk-forward validation shown per instrument.</p>
                     <div class="feature-card__preview">
                         <div class="prediction-demo">
                             <div class="prediction-demo__label">RELIANCE — 7-Day Forecast</div>
@@ -327,7 +323,7 @@
                             </div>
                         </div>
                     </div>
-                    <a href="estimates.html" class="btn btn--primary btn--sm">Try Estimates →</a>
+                    <a href="predictions.html" class="btn btn--primary btn--sm">Try Forecasts →</a>
                 </div>
 
                 <!-- Mock Trading -->
@@ -556,7 +552,7 @@
 
                 <div class="footer__col">
                     <h4>Tools</h4>
-                    <a href="estimates.html">LSTM Estimates</a>
+                    <a href="predictions.html">LSTM Forecasts</a>
                     <a href="analysis.html">Technical Screener</a>
                     <a href="analysis.html?cat=fno">Options Chain</a>
                     <a href="analysis.html">SIP Calculator</a>

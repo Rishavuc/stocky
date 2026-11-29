@@ -59,16 +59,18 @@ CRYPTO_MAP = {
     "AVAXUSDT": {"pair": "AVAXUSDT", "name": "Avalanche (AVAX / USDT)", "base": "AVAX", "quote": "USDT", "category": "Layer 1"},
 }
 
+# Currency symbols are metadata only. Prices come exclusively from the
+# verified Frankfurter/ECB feed in ``get_currencies_catalog``; no static FX
+# numbers are stored here.
 CURRENCIES_MAP = {
-    "USDINR": {"symbol": "USDINR", "name": "USD / INR (US Dollar)", "pair": "USD/INR", "price": 86.85, "change": 0.12, "change_pct": 0.14},
-    "EURINR": {"symbol": "EURINR", "name": "EUR / INR (Euro)", "pair": "EUR/INR", "price": 93.42, "change": -0.24, "change_pct": -0.26},
-    "GBPINR": {"symbol": "GBPINR", "name": "GBP / INR (British Pound)", "pair": "GBP/INR", "price": 110.15, "change": 0.38, "change_pct": 0.35},
-    "JPYINR": {"symbol": "JPYINR", "name": "JPY / INR (100 Yen)", "pair": "100 JPY/INR", "price": 57.18, "change": -0.15, "change_pct": -0.26},
+    "USDINR": {"symbol": "USDINR", "name": "USD / INR (US Dollar)", "pair": "USD/INR"},
+    "EURINR": {"symbol": "EURINR", "name": "EUR / INR (Euro)", "pair": "EUR/INR"},
+    "GBPINR": {"symbol": "GBPINR", "name": "GBP / INR (British Pound)", "pair": "GBP/INR"},
+    "JPYINR": {"symbol": "JPYINR", "name": "JPY / INR (100 Yen)", "pair": "100 JPY/INR"},
 }
 
-# Legacy baseline retained only for symbol seeding. Live conversions use the
-# verified Frankfurter FX feed via ``get_usd_inr_rate``.
-USD_INR_RATE = 86.85
+# Live USD/INR rates are sourced from the verified Frankfurter FX feed via
+# ``get_usd_inr_rate``. No fixed exchange-rate fallback is used.
 
 # Verified INR crosses exposed by the Frankfurter ECB feed.
 FOREX_META = {
@@ -123,7 +125,7 @@ def _base_price(symbol: str) -> float:
     if symbol in CRYPTO_BASE_PRICES:
         return CRYPTO_BASE_PRICES[symbol]
     if symbol in CURRENCIES_MAP:
-        return CURRENCIES_MAP[symbol]["price"]
+        return 0.0  # FX prices are only returned from the verified feed.
     return 1000.0
 
 
@@ -342,7 +344,9 @@ class MarketIngestService:
                 return data
         except Exception as e:
             print(f"[Binance Ticker Error] {pair}: {e}")
-            return self._quote_cache.get(cache_key)
+            # A stale cached ticker would be presented as current. Never do
+            # that: only a freshly verified response is a quote.
+            return None
 
     def fetch_binance_candles(self, pair: str = "BTCUSDT", interval: str = "1d", limit: int = 30) -> List[CandleResponse]:
         """Fetch real live candlestick data from Binance API"""
@@ -478,13 +482,17 @@ class MarketIngestService:
             quotes = self.kite_client.quote([kite_sym])
             if quotes and kite_sym in quotes:
                 data = quotes[kite_sym]
-                price = float(data.get("last_price", 0.0))
-                ohlc = data.get("ohlc", {})
-                prev_close = float(ohlc.get("close", price))
+                ohlc = data.get("ohlc") or {}
+                if data.get("last_price") is None or ohlc.get("close") in (None, 0):
+                    return None
+                price = float(data["last_price"])
+                prev_close = float(ohlc["close"])
+                if price <= 0 or prev_close <= 0:
+                    return None
                 change = round(price - prev_close, 2)
-                change_pct = round((change / prev_close) * 100, 2) if prev_close else 0.0
-                high = float(ohlc.get("high", price))
-                low = float(ohlc.get("low", price))
+                change_pct = round((change / prev_close) * 100, 2)
+                high = float(ohlc["high"]) if ohlc.get("high") is not None else None
+                low = float(ohlc["low"]) if ohlc.get("low") is not None else None
                 vol = int(data.get("volume", 0))
 
                 # Cache instrument token for historical candle queries
@@ -798,9 +806,27 @@ class MarketIngestService:
                 if intraday_quote:
                     return intraday_quote
 
-        # 2. Currency pairs are quoted from the static FX reference table, not Binance
+        # 2. Currency pairs are quoted only from the verified Frankfurter/ECB feed.
         if sym in CURRENCIES_MAP:
-            return self._fallback_quote(sym)
+            for row in self.get_currencies_catalog():
+                if row.get("symbol") == sym and row.get("price"):
+                    source = str(row.get("api_source") or "frankfurter_live")
+                    if "frankfurter" not in source.lower():
+                        source = "frankfurter_live"
+                    return QuoteResponse(
+                        symbol=sym,
+                        name=str(row.get("name") or CURRENCIES_MAP[sym]["name"]),
+                        price=float(row["price"]),
+                        change=float(row.get("change") or 0.0),
+                        change_pct=float(row.get("change_pct") or 0.0),
+                        high_24h=None,
+                        low_24h=None,
+                        volume=0.0,
+                        timestamp=datetime.utcnow(),
+                        source=source,
+                        as_of=datetime.utcnow(),
+                    )
+            return None
 
         # 3. Check Crypto (Binance API)
         if sym in CRYPTO_MAP or sym.endswith("USDT") or sym.endswith("INR"):
@@ -815,8 +841,12 @@ class MarketIngestService:
                 vol = float(b_data["volume"])
 
                 is_inr = sym.endswith("INR") or (info and info["quote"] == "INR")
-                multiplier = USD_INR_RATE if is_inr else 1.0
+                rate = self.get_usd_inr_rate() if is_inr else 1.0
+                if is_inr and (rate is None or float(rate) <= 0):
+                    # Do not silently price INR crypto with a stale or fabricated rate.
+                    return None
 
+                multiplier = float(rate) if is_inr else 1.0
                 price = round(usdt_price * multiplier, 2)
                 high = round(high_usdt * multiplier, 2)
                 low = round(low_usdt * multiplier, 2)
@@ -852,7 +882,11 @@ class MarketIngestService:
                 if dynamic_quote:
                     return dynamic_quote
 
-        # 6. Flagged fallback for known catalog symbols only (provider outage).
+        # 6. Production must never serve made-up prices. Development keeps a
+        #    clearly flagged synthetic fallback so local UI work can continue
+        #    when a provider is down.
+        if settings.APP_ENV.lower() == "production":
+            return None
         return self._fallback_quote(sym)
 
     def _fallback_quote(self, sym: str) -> Optional[QuoteResponse]:
@@ -918,19 +952,24 @@ class MarketIngestService:
             if b_candles:
                 is_inr = sym.endswith("INR") or (info and info["quote"] == "INR")
                 if is_inr:
-                    # Convert USDT to INR
-                    inr_candles = []
-                    for c in b_candles:
-                        inr_candles.append(CandleResponse(
+                    # Only convert with a live, verified FX rate. Without one,
+                    # return no candles rather than inventing an INR series.
+                    rate = self.get_usd_inr_rate()
+                    if rate is None or float(rate) <= 0:
+                        return []
+                    rate = float(rate)
+                    return [
+                        CandleResponse(
                             time=c.time,
-                            open=round(c.open * USD_INR_RATE, 2),
-                            high=round(c.high * USD_INR_RATE, 2),
-                            low=round(c.low * USD_INR_RATE, 2),
-                            close=round(c.close * USD_INR_RATE, 2),
+                            open=round(c.open * rate, 2),
+                            high=round(c.high * rate, 2),
+                            low=round(c.low * rate, 2),
+                            close=round(c.close * rate, 2),
                             volume=c.volume,
-                            source="binance_live",
-                        ))
-                    return inr_candles
+                            source="binance_live_fx_verified",
+                        )
+                        for c in b_candles
+                    ]
                 return b_candles
 
         # 3. Real Indian Stocks Candles (NSE)
@@ -1135,12 +1174,12 @@ class MarketIngestService:
             "available": False,
             "message": "FII / DII feed unavailable right now",
             "source": "Groww (NSE/BSE provisional cash-market data)",
-            "fii_net": 0,
-            "fii_buy": 0,
-            "fii_sell": 0,
-            "dii_net": 0,
-            "dii_buy": 0,
-            "dii_sell": 0,
+            "fii_net": None,
+            "fii_buy": None,
+            "fii_sell": None,
+            "dii_net": None,
+            "dii_buy": None,
+            "dii_sell": None,
             "historical_5d": [],
         }
 
@@ -1238,15 +1277,18 @@ class MarketIngestService:
         latest_day, latest_nav = series[-1]
         prev_nav = series[-2][1] if len(series) > 1 else latest_nav
 
-        def nav_on_or_before(days: int) -> float:
+        def nav_on_or_before(days: int) -> Optional[float]:
             target = latest_day - timedelta(days=days)
             older = [p for p in series if p[0] <= target]
-            return older[-1][1] if older else series[0][1]
+            return older[-1][1] if older else None
 
-        def pct_return(days: int) -> float:
+        def pct_return(days: int) -> Optional[float]:
             base = nav_on_or_before(days)
-            return round((latest_nav / base - 1.0) * 100.0, 2) if base else 0.0
+            if not base or len(series) < 2 or series[0][0] > latest_day - timedelta(days=days):
+                return None
+            return round((latest_nav / base - 1.0) * 100.0, 2)
 
+        has_previous = len(series) > 1
         return {
             "scheme_code": code,
             "scheme_name": meta.get("scheme_name") or f"Scheme {code}",
@@ -1255,8 +1297,8 @@ class MarketIngestService:
             "scheme_type": meta.get("scheme_type") or "Open Ended",
             "nav": round(latest_nav, 4),
             "nav_date": latest_day.isoformat(),
-            "change": round(latest_nav - prev_nav, 4),
-            "change_pct": round(((latest_nav / prev_nav - 1.0) * 100.0) if prev_nav else 0.0, 2),
+            "change": round(latest_nav - prev_nav, 4) if has_previous else None,
+            "change_pct": round((latest_nav / prev_nav - 1.0) * 100.0, 2) if has_previous else None,
             "return_1m": pct_return(30),
             "return_3m": pct_return(91),
             "return_1y": pct_return(365),
@@ -1272,7 +1314,9 @@ class MarketIngestService:
         with ThreadPoolExecutor(max_workers=5) as pool:
             rows = list(pool.map(self._fetch_mutual_fund, MUTUAL_FUND_SCHEMES))
         clean = [r for r in rows if r]
-        clean.sort(key=lambda r: r["return_1y"], reverse=True)
+        # Funds without a full year of verified history cannot be ranked on a
+        # 1-year return; keep them visible but sort them last.
+        clean.sort(key=lambda r: r.get("return_1y") if r.get("return_1y") is not None else float("-inf"), reverse=True)
         with self._feed_lock:
             self._mf_cache = clean
             self._mf_cache_time = time.time()
@@ -1298,17 +1342,26 @@ class MarketIngestService:
             peak = max(spark) if spark else latest
             momentum = ((latest / first - 1.0) * 100.0) if first else 0.0
             drawdown = ((peak - latest) / peak * 100.0) if peak else 0.0
-            r1y = float(f.get("return_1y") or 0)
-            r3m = float(f.get("return_3m") or 0)
-            r1m = float(f.get("return_1m") or 0)
+            raw = {
+                "1y": f.get("return_1y"),
+                "3m": f.get("return_3m"),
+                "1m": f.get("return_1m"),
+            }
+            # Do not fabricate zero returns for funds without enough history.
+            if any(v is None for v in raw.values()):
+                out.append({**f, "momentum_30d": None, "drawdown_30d": None,
+                            "growth_score": None, "history_label": "Insufficient verified history"})
+                continue
+            r1y, r3m, r1m = (float(v) for v in raw.values())
             score = (0.45 * r1y) + (0.30 * r3m) + (0.15 * r1m) + (0.10 * momentum) - (0.25 * drawdown)
             out.append({
                 **f,
                 "momentum_30d": round(momentum, 2),
                 "drawdown_30d": round(drawdown, 2),
                 "growth_score": round(score, 2),
+                "history_label": "Ranked on verified NAV history",
             })
-        out.sort(key=lambda x: x["growth_score"], reverse=True)
+        out.sort(key=lambda x: x["growth_score"] if x["growth_score"] is not None else float("-inf"), reverse=True)
         for rank, row in enumerate(out, 1):
             row["rank"] = rank
             row["growth_label"] = "High momentum" if rank <= 3 else ("Steady growth" if rank <= 6 else "Tracked")
@@ -1342,7 +1395,7 @@ class MarketIngestService:
                     "symbol": sym,
                     "name": item["name"],
                     "segment": item["segment"],
-                    "price": quote.price if quote else 0.0,
+                    "price": quote.price if quote else None,
                     "exchange": item["exchange"]
                 })
         # Search Indices
@@ -1354,7 +1407,7 @@ class MarketIngestService:
                     "symbol": sym,
                     "name": item.get("name", sym),
                     "segment": "INDEX",
-                    "price": quote.price if quote else 0.0,
+                    "price": quote.price if quote else None,
                     "exchange": item.get("exchange", "NSE")
                 })
         # Search Crypto
@@ -1365,7 +1418,7 @@ class MarketIngestService:
                     "symbol": sym,
                     "name": item["name"],
                     "segment": "CRYPTO",
-                    "price": quote.price if quote else 0.0,
+                    "price": quote.price if quote else None,
                     "exchange": "BINANCE"
                 })
 
@@ -1397,13 +1450,17 @@ class MarketIngestService:
                     k_sym = f"NSE:{sym}"
                     if batch_quotes and k_sym in batch_quotes:
                         data = batch_quotes[k_sym]
-                        price = float(data.get("last_price", 0.0))
-                        ohlc = data.get("ohlc", {})
-                        prev_close = float(ohlc.get("close", price))
+                        ohlc = data.get("ohlc") or {}
+                        if data.get("last_price") is None or ohlc.get("close") in (None, 0):
+                            continue
+                        price = float(data["last_price"])
+                        prev_close = float(ohlc["close"])
+                        if price <= 0 or prev_close <= 0:
+                            continue
                         change = round(price - prev_close, 2)
-                        change_pct = round((change / prev_close) * 100, 2) if prev_close else 0.0
-                        high = float(ohlc.get("high", price))
-                        low = float(ohlc.get("low", price))
+                        change_pct = round((change / prev_close) * 100, 2)
+                        high = float(ohlc["high"]) if ohlc.get("high") is not None else None
+                        low = float(ohlc["low"]) if ohlc.get("low") is not None else None
                         vol = int(data.get("volume", 0))
                         inst_token = data.get("instrument_token")
                         if inst_token:
@@ -1440,11 +1497,10 @@ class MarketIngestService:
         results = []
         for sym, meta in catalog.items():
             q = self.get_quote(sym)
-            spark = list(self._universe_sparklines.get(sym, [q.price] if q else []))
-            if len(spark) < 8 and q:
-                spark = list(self._universe_sparklines.get(sym, []))
-            if len(spark) < 2 and q:
-                spark = [round(q.price, 2)] * 8
+            verified = q if q and not q.is_synthetic else None
+            # Only real candle history is a sparkline. A flat repeated price is
+            # a fabricated series and must never be shown as market movement.
+            spark = list(self._universe_sparklines.get(sym) or [])
             results.append({
                 "symbol": sym,
                 "name": meta["name"],
@@ -1453,14 +1509,15 @@ class MarketIngestService:
                 "exchange": meta["exchange"],
                 "token": self._kite_instrument_tokens.get(sym, meta.get("token")),
                 "api_source": "Zerodha Kite Connect" if (self.kite_access_token and sym in INDIAN_STOCKS_MAP) else "Verified Yahoo Feed",
-                "price": q.price if q else 0.0,
-                "change": q.change if q else 0.0,
-                "change_pct": q.change_pct if q else 0.0,
-                "positive": (q.change >= 0) if q else True,
-                "high_24h": q.high_24h if q else 0.0,
-                "low_24h": q.low_24h if q else 0.0,
-                "volume": q.volume if q else 0,
-                "sparkline": spark
+                "price": verified.price if verified else None,
+                "change": verified.change if verified else None,
+                "change_pct": verified.change_pct if verified else None,
+                "positive": (verified.change >= 0) if verified else None,
+                "high_24h": verified.high_24h if verified else None,
+                "low_24h": verified.low_24h if verified else None,
+                "volume": verified.volume if verified else None,
+                "sparkline": spark,
+                "price_available": bool(verified),
             })
         return results
 
@@ -1470,13 +1527,22 @@ class MarketIngestService:
         usd_inr = self.get_usd_inr_rate()
         for sym, meta in CRYPTO_MAP.items():
             q = self.get_quote(sym)
+            verified = q if q and not q.is_synthetic else None
             is_inr = sym.endswith("INR") or meta.get("quote") == "INR"
-            crypto_candles = self.fetch_binance_candles(meta["pair"], "1d", 12)
+            crypto_candles = [c for c in self.fetch_binance_candles(meta["pair"], "1d", 12) if not c.is_synthetic]
             spark = [round(c.close, 4) for c in crypto_candles]
-            if is_inr and usd_inr:
-                spark = [round(v * usd_inr, 2) for v in spark]
-            price_usdt = round(q.price / usd_inr, 2) if is_inr and q and usd_inr else (q.price if q and not is_inr else 0.0)
-            price_inr = round(q.price * usd_inr, 2) if not is_inr and q and usd_inr else (q.price if q and is_inr else 0.0)
+            if is_inr:
+                # Never convert a real USDT history with an invented FX rate.
+                spark = [round(v * usd_inr, 2) for v in spark] if usd_inr else []
+            price_usdt = None
+            price_inr = None
+            if verified:
+                if is_inr:
+                    price_inr = verified.price
+                    price_usdt = round(verified.price / usd_inr, 2) if usd_inr else None
+                else:
+                    price_usdt = verified.price
+                    price_inr = round(verified.price * usd_inr, 2) if usd_inr else None
 
             results.append({
                 "symbol": sym,
@@ -1487,16 +1553,17 @@ class MarketIngestService:
                 "category": meta.get("category", "Cryptocurrency"),
                 "exchange": "BINANCE",
                 "api_source": "Binance Spot API",
-                "price": q.price if q else 0.0,
+                "price": verified.price if verified else None,
                 "price_usdt": price_usdt,
                 "price_inr": price_inr,
-                "change": q.change if q else 0.0,
-                "change_pct": q.change_pct if q else 0.0,
-                "positive": (q.change >= 0) if q else True,
-                "high_24h": q.high_24h if q else 0.0,
-                "low_24h": q.low_24h if q else 0.0,
-                "volume": q.volume if q else 0,
-                "sparkline": spark
+                "change": verified.change if verified else None,
+                "change_pct": verified.change_pct if verified else None,
+                "positive": (verified.change >= 0) if verified else None,
+                "high_24h": verified.high_24h if verified else None,
+                "low_24h": verified.low_24h if verified else None,
+                "volume": verified.volume if verified else None,
+                "sparkline": spark,
+                "price_available": bool(verified),
             })
         return results
 

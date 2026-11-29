@@ -1,4 +1,7 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey, Numeric, Index
+from sqlalchemy import (
+    Column, Integer, String, Float, Boolean, DateTime, Text,
+    ForeignKey, Numeric, Index, UniqueConstraint,
+)
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from app.database import Base
@@ -151,9 +154,12 @@ class PaperBook(Base):
 # ========================================================
 class BrokerAccount(Base):
     __tablename__ = "broker_accounts"
+    __table_args__ = (
+        UniqueConstraint("user_id", "broker", "account_ref", name="uq_broker_account_owner"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(String(50), default="guest_user", index=True)
+    user_id = Column(String(50), default="legacy_unassigned", index=True, nullable=False)
     broker = Column(String(50), nullable=False) # Zerodha, Upstox, AngelOne, CSV
     account_ref = Column(String(100), nullable=False)
     status = Column(String(20), default="CONNECTED") # CONNECTED, EXPIRED
@@ -161,10 +167,14 @@ class BrokerAccount(Base):
 
 class UnifiedTrade(Base):
     __tablename__ = "unified_trades"
+    __table_args__ = (
+        UniqueConstraint("user_id", "source_trade_id", name="uq_unified_trade_owner_source"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(50), default="legacy_unassigned", index=True, nullable=False)
     broker = Column(String(50), nullable=False)
-    source_trade_id = Column(String(100), unique=True, index=True)
+    source_trade_id = Column(String(100), index=True)
     symbol = Column(String(50), index=True, nullable=False)
     segment = Column(String(20), default="EQ")
     side = Column(String(10), nullable=False) # BUY, SELL
@@ -187,11 +197,16 @@ class MLPrediction(Base):
     predicted_price = Column(Float, nullable=False)
     lower_band = Column(Float, nullable=False) # 10th percentile
     upper_band = Column(Float, nullable=False) # 90th percentile
-    confidence_pct = Column(Float, default=92.0)
-    mae = Column(Float, default=14.2)
-    rmse = Column(Float, default=18.5)
-    r2_score = Column(Float, default=0.88)
-    directional_accuracy = Column(Float, default=74.5)
+    # Validation metrics are nullable: no measured value means no number.
+    confidence_pct = Column(Float, nullable=True)
+    mae = Column(Float, nullable=True)
+    rmse = Column(Float, nullable=True)
+    r2_score = Column(Float, nullable=True)
+    directional_accuracy = Column(Float, nullable=True)
+    accuracy_metrics = Column(Text, nullable=True)
+    data_source = Column(String(100), nullable=True)
+    validation_status = Column(String(50), nullable=True)
+    as_of = Column(DateTime, nullable=True)
     generated_at = Column(DateTime, default=datetime.utcnow)
 
 # ========================================================
@@ -201,22 +216,34 @@ class AlertRule(Base):
     __tablename__ = "alert_rules"
 
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(50), default="legacy_unassigned", index=True, nullable=False)
     symbol = Column(String(50), index=True, nullable=False)
-    condition_type = Column(String(50), nullable=False) # PRICE_CROSSES_ABOVE, PRICE_CROSSES_BELOW, RSI_OVERSOLD, PCR_ABOVE
+    condition_type = Column(String(50), nullable=False) # PRICE_CROSSES_ABOVE, PRICE_CROSSES_BELOW
     target_value = Column(Float, nullable=False)
-    channels = Column(String(100), default="telegram,email")
+    channels = Column(String(100), default="in_app")
     active = Column(Boolean, default=True)
+    # Crossing state: a rule fires when price moves from the non-triggering
+    # side to the triggering side, then re-arms on a reset, preventing repeats.
+    last_price = Column(Float, nullable=True)
+    armed = Column(Boolean, default=True)
+    last_triggered_at = Column(DateTime, nullable=True)
+    trigger_count = Column(Integer, default=0)
+    cooldown_seconds = Column(Integer, default=300)
     created_at = Column(DateTime, default=datetime.utcnow)
 
 class AlertEvent(Base):
     __tablename__ = "alert_events"
 
     id = Column(Integer, primary_key=True, index=True)
-    rule_id = Column(Integer, ForeignKey("alert_rules.id"))
+    user_id = Column(String(50), default="legacy_unassigned", index=True, nullable=False)
+    rule_id = Column(Integer, ForeignKey("alert_rules.id"), index=True)
     symbol = Column(String(50), nullable=False)
     message = Column(Text, nullable=False)
-    fired_at = Column(DateTime, default=datetime.utcnow)
-    status = Column(String(20), default="DELIVERED")
+    channels = Column(String(100), default="in_app")
+    trigger_price = Column(Float, nullable=True)
+    fired_at = Column(DateTime, default=datetime.utcnow, index=True)
+    status = Column(String(20), default="PENDING")
+    error = Column(Text, nullable=True)
 
 # ========================================================
 # LEARNING & QUIZ

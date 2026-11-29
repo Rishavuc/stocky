@@ -14,7 +14,12 @@ router = APIRouter(prefix="/v1/paper", tags=["Paper / Mock Trading"])
 
 @router.get("/portfolio", response_model=PaperPortfolioResponse)
 async def get_paper_portfolio(user_id: str = Depends(current_user_id), db: AsyncSession = Depends(get_db)):
-    return await run_on_book(db, user_id, lambda book: book.get_portfolio())
+    try:
+        return await run_on_book(db, user_id, lambda book: book.get_portfolio())
+    except ValueError as exc:
+        # Verified price or FX unavailable is a real service state, not a
+        # fabricated valuation. Return 503 instead of inventing numbers.
+        raise HTTPException(status_code=503, detail=str(exc))
 
 
 @router.post("/orders")

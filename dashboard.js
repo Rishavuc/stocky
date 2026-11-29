@@ -293,8 +293,8 @@ function initApiIntegrationsModal() {
     const badge = document.createElement('button');
     badge.id = 'apiFeedBadge';
     badge.className = 'api-feed-badge';
-    badge.title = 'Live Market Feeds & Broker Integrations';
-    badge.innerHTML = `<span class="api-feed-dot pulse"></span><span>Live Feeds</span>`;
+    badge.title = 'Data feed and broker connection status';
+    badge.innerHTML = `<span class="api-feed-dot"></span><span>Checking feeds…</span>`;
 
     // Insert before theme toggle if present
     const themeBtn = targetContainer.querySelector('#themeToggleBtn');
@@ -304,14 +304,14 @@ function initApiIntegrationsModal() {
         targetContainer.appendChild(badge);
     }
 
-    // Modal Template
+    // Modal Template — all status values are filled from the backend.
     const modalHTML = `
     <div class="api-modal-overlay" id="apiModalOverlay">
         <div class="api-modal">
             <div class="api-modal__header">
                 <div class="api-modal__title">
-                    <span class="api-feed-dot pulse"></span>
-                    Live Feeds & Broker Integration
+                    <span class="api-feed-dot"></span>
+                    Feed & Broker Status
                 </div>
                 <button class="api-modal__close" id="apiModalClose">✕</button>
             </div>
@@ -319,41 +319,37 @@ function initApiIntegrationsModal() {
             <!-- Binance Card -->
             <div class="api-card">
                 <div class="api-card__top">
-                    <div class="api-card__name">
-                        Binance Exchange (Crypto Feed)
-                    </div>
-                    <span class="api-status-pill api-status-pill--active" id="binanceStatusPill">CONNECTED</span>
+                    <div class="api-card__name">Binance (Crypto Market Data)</div>
+                    <span class="api-status-pill api-status-pill--pending" id="binanceStatusPill">CHECKING…</span>
                 </div>
                 <div class="api-card__desc">
-                    Streaming real-time 24h ticker quotes and OHLCV candlestick data directly from Binance Spot API.
+                    Crypto prices are shown only when the backend can reach the configured feed.
                 </div>
                 <div class="api-card__details">
-                    <div class="api-card__detail-item"><span>Status</span><strong style="color:var(--c-accent)">Active & Verified</strong></div>
-                    <div class="api-card__detail-item"><span>Trading Mode</span><strong>Spot Execution</strong></div>
-                    <div class="api-card__detail-item"><span>Live Pairs</span><strong>BTC, ETH, SOL, BNB</strong></div>
-                    <div class="api-card__detail-item"><span>Latency</span><strong style="color:var(--c-accent)">~45ms</strong></div>
+                    <div class="api-card__detail-item"><span>Status</span><strong id="binanceStatusDetail">Checking…</strong></div>
+                    <div class="api-card__detail-item"><span>Account</span><strong id="binanceAccountDetail">—</strong></div>
+                    <div class="api-card__detail-item"><span>Trade permission</span><strong id="binanceTradeDetail">—</strong></div>
+                    <div class="api-card__detail-item"><span>Pairs</span><strong id="binancePairsDetail">—</strong></div>
                 </div>
             </div>
 
             <!-- Kite Connect Card -->
             <div class="api-card">
                 <div class="api-card__top">
-                    <div class="api-card__name">
-                        Zerodha Kite Connect (Equities & F&O)
-                    </div>
-                    <span class="api-status-pill api-status-pill--pending" id="kiteStatusPill">KEYS CONFIGURED</span>
+                    <div class="api-card__name">Zerodha Kite Connect (Equities & F&amp;O)</div>
+                    <span class="api-status-pill api-status-pill--pending" id="kiteStatusPill">CHECKING…</span>
                 </div>
                 <div class="api-card__desc">
-                    API Key & Secret are linked. Zerodha requires daily 2FA token generation as per regulatory compliance.
+                    Connect only through the link returned by the backend. Zerodha requires a daily session token.
                 </div>
                 <div class="api-card__details">
-                    <div class="api-card__detail-item"><span>API Key</span><strong style="font-family:var(--ff-mono)">40fk...f4z9</strong></div>
-                    <div class="api-card__detail-item"><span>Exchange Feed</span><strong>NSE / BSE / NFO</strong></div>
+                    <div class="api-card__detail-item"><span>Status</span><strong id="kiteStatusDetail">Checking…</strong></div>
+                    <div class="api-card__detail-item"><span>API credentials</span><strong id="kiteKeyDetail">—</strong></div>
                 </div>
                 <div class="api-card__actions" style="margin-top: 8px;">
-                    <a href="https://kite.zerodha.com/connect/login?api_key=40fk01s422b5f4z9&v=3" target="_blank" class="btn btn--secondary" style="font-size:12px; padding:7px 14px; text-decoration:none;">
-                        1. Login with Kite ↗
-                    </a>
+                    <button type="button" class="btn btn--secondary" id="kiteLoginBtn" style="font-size:12px; padding:7px 14px;">
+                        1. Get Kite login link
+                    </button>
                     <input type="text" class="api-token-input" id="kiteRequestTokenInput" placeholder="2. Paste request_token here">
                     <button class="btn btn--primary" id="kiteActivateBtn" style="font-size:12px; padding:7px 14px;">
                         Activate
@@ -365,13 +361,11 @@ function initApiIntegrationsModal() {
             <!-- Fallback Engine Card -->
             <div class="api-card" style="margin-bottom:0;">
                 <div class="api-card__top">
-                    <div class="api-card__name">
-                        Indian Indices & Stock Feed
-                    </div>
-                    <span class="api-status-pill api-status-pill--active">LIVE BACKUP ACTIVE</span>
+                    <div class="api-card__name">Indian Indices &amp; Stock Feed</div>
+                    <span class="api-status-pill api-status-pill--pending" id="marketFeedPill">UNVERIFIED</span>
                 </div>
-                <div class="api-card__desc">
-                    Continuously streaming live prices and historical candles for NIFTY 50, SENSEX, BANK NIFTY, RELIANCE, TCS, INFY, etc.
+                <div class="api-card__desc" id="marketFeedNote">
+                    Market data availability is checked against the backend feed. Values are never substituted locally.
                 </div>
             </div>
         </div>
@@ -382,7 +376,9 @@ function initApiIntegrationsModal() {
 
     const overlay = document.getElementById('apiModalOverlay');
     const closeBtn = document.getElementById('apiModalClose');
+    const badgeLabel = badge.querySelector('span:last-child');
     const activateBtn = document.getElementById('kiteActivateBtn');
+    const kiteLoginBtn = document.getElementById('kiteLoginBtn');
     const tokenInput = document.getElementById('kiteRequestTokenInput');
     const feedback = document.getElementById('kiteFeedback');
 
@@ -404,16 +400,83 @@ function initApiIntegrationsModal() {
         if (e.key === 'Escape' && overlay.classList.contains('open')) closeModal();
     });
 
+    const setPill = (id, text, active) => {
+        const pill = document.getElementById(id);
+        if (!pill) return;
+        pill.textContent = text;
+        pill.className = 'api-status-pill ' + (active ? 'api-status-pill--active' : 'api-status-pill--pending');
+    };
+    const setDetail = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+    };
+
     async function refreshStatus() {
-        if (!window.apiClient) return;
-        const status = await window.apiClient.getIntegrationsStatus();
-        if (status) {
-            const kitePill = document.getElementById('kiteStatusPill');
-            if (kitePill && status.zerodha_kite?.access_token_active) {
-                kitePill.textContent = 'SESSION ACTIVE';
-                kitePill.className = 'api-status-pill api-status-pill--active';
-            }
+        if (!window.apiClient) {
+            if (badgeLabel) badgeLabel.textContent = 'Status unavailable';
+            setPill('binanceStatusPill', 'UNAVAILABLE', false);
+            setPill('kiteStatusPill', 'UNAVAILABLE', false);
+            setDetail('binanceStatusDetail', 'Unavailable');
+            setDetail('kiteStatusDetail', 'Unavailable');
+            return;
         }
+
+        try {
+            const status = await window.apiClient.getIntegrationsStatus();
+            const binance = status?.binance || {};
+            const binanceState = String(binance.status || 'unavailable');
+            const binanceOk = binance.account_verified === true || binanceState === 'connected';
+            setPill('binanceStatusPill',
+                binanceOk ? 'CONNECTED' : (binanceState === 'ready' ? 'READY' : 'UNAVAILABLE'),
+                binanceOk);
+            setDetail('binanceStatusDetail', binanceState);
+            setDetail('binanceAccountDetail', binance.account_type || '—');
+            setDetail('binanceTradeDetail', binance.can_trade === true ? 'Enabled' : (binance.can_trade === false ? 'Not enabled' : '—'));
+            setDetail('binancePairsDetail', Array.isArray(binance.supported_pairs) ? binance.supported_pairs.join(', ') : '—');
+
+            const kite = status?.zerodha_kite || {};
+            const kiteActive = kite.access_token_active === true;
+            const kiteConfigured = kite.api_key_configured === true;
+            setPill('kiteStatusPill',
+                kiteActive ? 'SESSION ACTIVE' : (kiteConfigured ? 'CREDENTIALS CONFIGURED' : 'NOT CONFIGURED'),
+                kiteActive);
+            setDetail('kiteStatusDetail', kite.status || 'Unavailable');
+            setDetail('kiteKeyDetail', kiteConfigured ? 'Configured on server' : 'Not configured');
+            setPill('marketFeedPill', 'UNVERIFIED', false);
+            setDetail('marketFeedNote', 'Backend feed health is shown on the Markets page. Values are never substituted locally.');
+            if (badgeLabel) badgeLabel.textContent = 'Status checked';
+        } catch (err) {
+            if (badgeLabel) badgeLabel.textContent = 'Status unavailable';
+            setPill('binanceStatusPill', 'UNAVAILABLE', false);
+            setPill('kiteStatusPill', 'UNAVAILABLE', false);
+            setDetail('binanceStatusDetail', err.message || 'Unavailable');
+            setDetail('kiteStatusDetail', err.message || 'Unavailable');
+        }
+    }
+
+    if (kiteLoginBtn) {
+        kiteLoginBtn.addEventListener('click', async () => {
+            kiteLoginBtn.disabled = true;
+            feedback.style.display = 'block';
+            feedback.style.color = 'var(--c-text-secondary)';
+            feedback.textContent = 'Requesting a Kite login link from the server…';
+            try {
+                const res = await window.apiClient.getKiteLoginUrl();
+                if (res && res.login_url) {
+                    window.open(res.login_url, '_blank', 'noopener');
+                    feedback.style.color = 'var(--c-accent)';
+                    feedback.textContent = 'Open the Kite login link, then paste the request_token below.';
+                } else {
+                    feedback.style.color = 'var(--c-negative)';
+                    feedback.textContent = 'Kite login is not configured on the server.';
+                }
+            } catch (err) {
+                feedback.style.color = 'var(--c-negative)';
+                feedback.textContent = err.message || 'Could not get a Kite login link';
+            } finally {
+                kiteLoginBtn.disabled = false;
+            }
+        });
     }
 
     if (activateBtn) {
@@ -589,7 +652,8 @@ const WatchlistStore = (() => {
         window.apiClient.onTick((ticks) => {
             if (!Array.isArray(ticks)) return;
             ticks.forEach(q => {
-                if (q && q.symbol) quoteCache.set(normalize(q.symbol), q);
+                if (!q || !q.symbol || q.is_simulated || q.simulated || q.tick_source === 'simulated_live') return;
+                quoteCache.set(normalize(q.symbol), q);
             });
             emitQuotes();
         });
@@ -936,8 +1000,8 @@ function initQuickTools() {
                         <div class="${isPos ? 'positive' : 'negative'}">${change}</div>
                     </div>
                     <div style="display:flex; gap:6px; flex-shrink:0;">
-                        <a href="analysis.html?cat=${sym.includes('USDT') ? 'crypto' : 'stocks'}&symbol=${sym}" class="btn btn--secondary" style="font-size:11px; padding:4px 8px; text-decoration:none;">Analyze</a>
-                        <a href="estimates.html?symbol=${sym}" class="btn btn--secondary" style="font-size:11px; padding:4px 8px; text-decoration:none;">Estimate</a>
+                        <a href="analysis.html?cat=${sym.includes('USDT') ? 'crypto' : 'stocks'}&symbol=${encodeURIComponent(sym)}" class="btn btn--secondary" style="font-size:11px; padding:4px 8px; text-decoration:none;">Analyze</a>
+                        <a href="predictions.html?symbol=${encodeURIComponent(sym)}" class="btn btn--secondary" style="font-size:11px; padding:4px 8px; text-decoration:none;">Forecast</a>
                         <button class="btn btn--secondary" data-watchlist-remove="${sym}" style="font-size:11px; padding:4px 8px; color:var(--c-negative);">✕</button>
                     </div>
                 </div>
@@ -981,45 +1045,86 @@ function initQuickTools() {
         window.Watchlist.refreshQuotes();
     }
 
-    // 3. Notifications Popover
+    // 3. Notifications Popover — populated from the backend alert API only.
     if (!document.getElementById('notifPopover')) {
         const notifHTML = `
         <div class="notif-popover" id="notifPopover">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid var(--c-border); padding-bottom:8px;">
-                <span style="font-size:13px; font-weight:700;">Recent Market Alerts</span>
-                <span style="font-size:11px; color:var(--c-accent); font-weight:600;">3 New</span>
+                <span style="font-size:13px; font-weight:700;">Alerts</span>
+                <span id="notifCount" style="font-size:11px; color:var(--c-text-tertiary); font-weight:600;">—</span>
             </div>
-            <div class="notif-item">
-                <span class="notif-item__dot" style="background:var(--c-accent);"></span>
-                <div>
-                    <div style="font-weight:600;">Binance Live Spot Active</div>
-                    <div style="color:var(--c-text-secondary); margin-top:2px;">Sub-50ms quotes for BTC & ETH verified.</div>
-                </div>
-            </div>
-            <div class="notif-item">
-                <span class="notif-item__dot" style="background:var(--c-blue);"></span>
-                <div>
-                    <div style="font-weight:600;">RELIANCE 7D LSTM Forecast</div>
-                    <div style="color:var(--c-text-secondary); margin-top:2px;">Bullish projection with 88% model confidence.</div>
-                </div>
-            </div>
-            <div class="notif-item">
-                <span class="notif-item__dot" style="background:var(--c-orange);"></span>
-                <div>
-                    <div style="font-weight:600;">Zerodha Kite Ready</div>
-                    <div style="color:var(--c-text-secondary); margin-top:2px;">One-click login session token exchange available.</div>
-                </div>
-            </div>
+            <div id="notifList"><div class="notif-item">Open to load alerts.</div></div>
         </div>
         `;
         document.body.insertAdjacentHTML('beforeend', notifHTML);
 
         const notifBtn = document.querySelector('.topbar__icon-btn');
         const notifPopover = document.getElementById('notifPopover');
+        const notifList = document.getElementById('notifList');
+        const notifCount = document.getElementById('notifCount');
+
+        const showNotifMessage = (message) => {
+            notifList.replaceChildren();
+            const row = document.createElement('div');
+            row.className = 'notif-item';
+            row.textContent = message;
+            notifList.appendChild(row);
+        };
+
+        const renderAlerts = (rows) => {
+            notifList.replaceChildren();
+            if (!rows.length) {
+                showNotifMessage('No alerts to show.');
+                return;
+            }
+            rows.forEach((alert) => {
+                const row = document.createElement('div');
+                row.className = 'notif-item';
+
+                const dot = document.createElement('span');
+                dot.className = 'notif-item__dot';
+                dot.style.background = 'var(--c-accent)';
+
+                const body = document.createElement('div');
+                const title = document.createElement('div');
+                title.style.fontWeight = '600';
+                title.textContent = alert.message || alert.symbol || alert.name || 'Alert';
+                const detail = document.createElement('div');
+                detail.style.color = 'var(--c-text-secondary)';
+                detail.style.marginTop = '2px';
+                detail.textContent = [alert.symbol, alert.condition, alert.threshold]
+                    .filter((value) => value !== undefined && value !== null && value !== '')
+                    .join(' · ') || 'Configured alert';
+                body.append(title, detail);
+                row.append(dot, body);
+                notifList.appendChild(row);
+            });
+        };
+
+        const loadAlerts = async () => {
+            if (!window.apiClient || !window.apiClient.getAlertsStrict) {
+                notifCount.textContent = '';
+                showNotifMessage('Alerts are unavailable.');
+                return;
+            }
+            notifCount.textContent = '…';
+            try {
+                const data = await window.apiClient.getAlertsStrict();
+                const rows = Array.isArray(data) ? data : (Array.isArray(data?.alerts) ? data.alerts : []);
+                notifCount.textContent = rows.length ? `${rows.length} active` : 'None';
+                renderAlerts(rows);
+            } catch (err) {
+                notifCount.textContent = '';
+                showNotifMessage(`Could not load alerts: ${err.message || 'Unknown error'}`);
+            }
+        };
+
         if (notifBtn && notifPopover) {
             notifBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
+                const opening = !notifPopover.classList.contains('open');
                 notifPopover.classList.toggle('open');
+                if (opening) loadAlerts();
             });
             document.addEventListener('click', (e) => {
                 if (!notifPopover.contains(e.target) && e.target !== notifBtn) {

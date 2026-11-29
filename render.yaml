@@ -23,10 +23,24 @@ services:
         value: production
       - key: DEBUG
         value: false
+      # Existing Render service only. Set this in the Render dashboard to the
+      # Internal Database URL of the existing PostgreSQL instance. The app
+      # refuses to start in production with a SQLite URL unless explicitly
+      # overridden, and this tool never creates a new Render resource.
       - key: DATABASE_URL
-        value: sqlite+aiosqlite:////opt/render/project/src/backend/data/investors_eye.db
+        sync: false
+      - key: ALLOW_SQLITE_PRODUCTION
+        value: "false"
+      # Rotate this after the public database exposure. Generate locally with
+      # `python -c "import secrets; print(secrets.token_urlsafe(48))"` and set
+      # it in Render; do not commit or print the real value.
       - key: JWT_SECRET_KEY
-        generateValue: true
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://stockvista-analysis-platform.vercel.app
+      # Comma-separated user IDs permitted to update the shared Kite token.
+      - key: ADMIN_USER_IDS
+        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: ZERODHA_API_KEY
@@ -35,3 +49,17 @@ services:
         sync: false
       - key: ZERODHA_ACCESS_TOKEN
         sync: false
+      - key: BINANCE_API_KEY
+        sync: false
+      - key: BINANCE_API_SECRET
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_DEFAULT_CHAT_ID
+        sync: false
+      - key: ALERT_WORKER_ENABLED
+        value: "true"
+      - key: ALERT_CHECK_INTERVAL_SECONDS
+        value: "60"
+      - key: ALERT_COOLDOWN_SECONDS
+        value: "300"
