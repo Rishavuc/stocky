@@ -11,6 +11,9 @@ Usage:
     python backend/scripts/migrate_sqlite_to_postgres.py
   TARGET_DATABASE_URL='postgresql+asyncpg://...' \
     python backend/scripts/migrate_sqlite_to_postgres.py --verify-only
+
+Set TARGET_DATABASE_SSL=1 when the target requires TLS (for example, when
+migrating from a local machine to Render's external Postgres hostname).
 """
 from __future__ import annotations
 
@@ -36,6 +39,13 @@ from app.models import entities  # noqa: E402,F401  (registers tables with Base)
 
 MIGRATION_VERSION = "2026-11-29_owner_scoped_persistence_v1"
 LEGACY_OWNER = "legacy_unassigned"
+
+
+def _engine_kwargs() -> dict:
+    """Return driver options for targets that require an explicit TLS flag."""
+    if os.getenv("TARGET_DATABASE_SSL", "").strip().lower() in {"1", "true", "yes", "require"}:
+        return {"connect_args": {"ssl": True}}
+    return {}
 
 # User-scoped source rows are not safe to expose to a real account because the
 # old SQLite file was public. Users themselves keep their IDs so passwords can
@@ -227,7 +237,7 @@ async def _ensure_version_table(conn: Any) -> None:
     await conn.execute(text(
         "CREATE TABLE IF NOT EXISTS schema_migrations ("
         "version VARCHAR(100) PRIMARY KEY, "
-        "applied_at DATETIME NOT NULL, "
+        "applied_at TIMESTAMP NOT NULL, "
         "details TEXT)"
     ))
 
@@ -269,7 +279,7 @@ async def migrate(source_path: Path, target_url: str, allow_sqlite_target: bool)
     source = sqlite3.connect(source_uri, uri=True)
     source.row_factory = sqlite3.Row
     target_url = target_url.replace("postgresql://", "postgresql+asyncpg://", 1)
-    engine = create_async_engine(target_url, future=True)
+    engine = create_async_engine(target_url, future=True, **_engine_kwargs())
     try:
         counts = _source_counts(source)
         async with engine.begin() as conn:
@@ -322,7 +332,7 @@ async def verify(source_path: Path, target_url: str, allow_sqlite_target: bool =
         target_url = target_url.replace("postgresql://", "postgresql+asyncpg://", 1)
         if target_url.startswith("sqlite") and not allow_sqlite_target:
             raise ValueError("Refusing to verify against SQLite target without explicit opt-in.")
-        engine = create_async_engine(target_url, future=True)
+        engine = create_async_engine(target_url, future=True, **_engine_kwargs())
     try:
         async with engine.connect() as conn:
             applied = await _applied_versions(conn)

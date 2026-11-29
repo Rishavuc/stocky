@@ -90,6 +90,10 @@ TARGET_DATABASE_URL='postgresql+asyncpg://USER:PASSWORD@HOST:5432/DBNAME' \
   python backend/scripts/migrate_sqlite_to_postgres.py --verify-only
 ```
 
+When migrating from a local machine to Render's external PostgreSQL hostname,
+add `TARGET_DATABASE_SSL=1` to the migration and verification commands. The
+Render service itself uses the internal connection string and does not need it.
+
 If the target is not empty and has no matching migration version, the migration
 aborts instead of overwriting rows. Keep `backend/investors_eye.db` until you
 have verified the PostgreSQL deployment and taken a backup. Do not delete it as
