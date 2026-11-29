@@ -416,22 +416,18 @@
             latestCandlesData = null;
             updateLivePrice(null);
         } else {
-            try {
-                const [pred, candles] = await Promise.all([
-                    window.apiClient.getEstimate(currentSymbol, currentHorizon, currentModel),
-                    window.apiClient.getCandlesStrict(currentSymbol, '1d', 30)
-                ]);
-                latestPredictionData = pred;
-                latestCandlesData = candles;
-                updateLivePrice(pred?.current_price, pred?.data_source);
-            } catch (e) {
-                console.warn('Estimate unavailable:', e.message);
-                showPredictionError(`Forecast unavailable: ${e.message || 'The service did not return a valid estimate.'}`);
-                latestPredictionData = null;
-                latestCandlesData = null;
-                updateLivePrice(null);
-                updateModelMetrics();
+            const [predResult, candlesResult] = await Promise.allSettled([
+                window.apiClient.getEstimate(currentSymbol, currentHorizon, currentModel),
+                window.apiClient.getCandlesStrict(currentSymbol, '1d', 30)
+            ]);
+            latestPredictionData = predResult.status === 'fulfilled' ? predResult.value : null;
+            latestCandlesData = candlesResult.status === 'fulfilled' ? candlesResult.value : null;
+            if (predResult.status === 'rejected') {
+                const message = predResult.reason?.message || 'The service did not return a valid estimate.';
+                console.warn('Estimate unavailable:', message);
+                showPredictionError(`Forecast unavailable: ${message}`);
             }
+            updateLivePrice(latestPredictionData?.current_price, latestPredictionData?.data_source);
         }
 
         if (btn) {
@@ -723,7 +719,7 @@
                     </div>
                     <div>
                         <div class="sip-res-item__label">Win / Loss</div>
-                        <div class="sip-res-item__val" style="color:var(--c-accent);">${data.win_loss_ratio}x</div>
+                        <div class="sip-res-item__val" style="color:var(--c-accent);">${data.win_loss_ratio == null ? 'n/a' : `${data.win_loss_ratio}x`}</div>
                     </div>
                     <div>
                         <div class="sip-res-item__label">Max Drawdown</div>

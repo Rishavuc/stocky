@@ -525,7 +525,8 @@ const WatchlistStore = (() => {
     const changeListeners = new Set();
 
     function normalize(value) {
-        return String(value || '').trim().toUpperCase().replace(/\s+/g, '');
+        // Keep internal spaces: "NIFTY 50" is a real symbol.
+        return String(value || '').trim().toUpperCase();
     }
 
     function read() {

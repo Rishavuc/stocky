@@ -681,8 +681,6 @@
                                 <div class="dash-card__title">Sector Performance</div>
                                 <div class="dash-tabs" id="sectorTimeTabs">
                                     <button class="dash-tab active" data-tab="1d">1D</button>
-                                    <button class="dash-tab" data-tab="1w">1W</button>
-                                    <button class="dash-tab" data-tab="1m">1M</button>
                                 </div>
                             </div>
                             <div id="sectorList">
@@ -702,7 +700,7 @@
                                 <canvas id="breadthChart"></canvas>
                             </div>
                             <div id="breadthStats">
-                                <!-- Filled by JS -->
+                                <div style="font-size:12px;color:var(--c-text-tertiary);">Loading…</div>
                             </div>
                         </div>
 
@@ -1333,7 +1331,7 @@
             const gainerEl = document.getElementById('kpiStocksTopGainer');
             const gainerSub = document.getElementById('kpiStocksTopGainerSub');
             if (gainerEl && topGainer) {
-                gainerEl.textContent = `+${topGainer.change_pct}%`;
+                gainerEl.textContent = `${topGainer.change_pct > 0 ? '+' : ''}${topGainer.change_pct}%`;
                 gainerSub.textContent = `${topGainer.symbol} (₹${topGainer.price.toLocaleString('en-IN')})`;
             }
 
@@ -2232,7 +2230,7 @@
         }
 
         // Sectors
-        function renderSectors(tf = '1d') {
+        function renderSectors() {
             const sectorList = document.getElementById('sectorList');
             if (!sectorList) return;
             sectorList.innerHTML = '<div style="font-size:12px;color:var(--c-text-tertiary);">Loading sector data…</div>';
@@ -2267,8 +2265,7 @@
             });
         }
 
-        renderSectors('1d');
-        initTabSwitcher('sectorTimeTabs', (tab) => renderSectors(tab));
+        renderSectors();
 
         // Market Breadth
         function loadMarketBreadth() {
@@ -2291,6 +2288,9 @@
                             ['#00d09c', '#f6465d', '#64748b']
                         );
                         window.marketBreadth = b;
+                    } else {
+                        const stats = document.getElementById('breadthStats');
+                        if (stats) stats.innerHTML = `<div style="font-size:12px;color:var(--c-text-tertiary);">Data unavailable right now.</div>`;
                     }
                 }).catch(() => {
                     const canvas = document.getElementById('breadthChart');

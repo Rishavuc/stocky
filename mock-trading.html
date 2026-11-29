@@ -1041,26 +1041,13 @@
             };
         }
 
-        function indexItem(s) {
-            return {
-                name: s.name,
-                price: Number(s.value),
-                change: Number(s.change_pct),
-                high: Number(s.value),
-                low: Number(s.value),
-                source: 'Verified index feed',
-                prefix: '',
-                kind: 'INDEX'
-            };
-        }
-
         async function loadCatalog() {
             if (!api()) return false;
             try {
-                const [stocks, crypto, indices] = await Promise.all([
+                // Indices are not tradable in the backend paper ledger.
+                const [stocks, crypto] = await Promise.all([
                     api().getStocksCatalog(),
-                    api().getCryptoCatalog(),
-                    api().getIndices()
+                    api().getCryptoCatalog()
                 ]);
                 if (!Array.isArray(stocks) || !stocks.length) return false;
 
@@ -1070,10 +1057,6 @@
                 (Array.isArray(crypto) ? crypto : []).forEach(s => {
                     if (s.symbol) next[String(s.symbol).toUpperCase()] = cryptoItem(s);
                 });
-                (Array.isArray(indices) ? indices : []).forEach(s => {
-                    if (s.name) next[String(s.name).toUpperCase()] = indexItem(s);
-                });
-
                 const tracked = new Set();
                 portfolio.positions.forEach(p => tracked.add(p.symbol));
                 portfolio.orders.forEach(o => tracked.add(o.symbol));
@@ -1132,7 +1115,8 @@
             stockSelect.value = selected;
         }
 
-        function renderQuote() {
+        // Live ticks must not round/reset a quantity the user is typing.
+        function renderQuote(fromTick = false) {
             if (!stockSelect) return;
             const sym = stockSelect.value;
             const item = STOCK_CATALOG[sym];
@@ -1150,7 +1134,8 @@
                 quoteChange.textContent = 'Awaiting verified feed';
                 if (orderType.value === 'MARKET') tradePrice.value = '';
             }
-            syncQtyInput();
+            if (fromTick) updateCalculations();
+            else syncQtyInput();
         }
 
         async function updateQuote() {
@@ -1452,13 +1437,7 @@
                 return;
             }
             tbody.innerHTML = portfolio.positions.map((p, idx) => {
-                const item = STOCK_CATALOG[p.symbol];
-                const ltp = quotePrice(p.symbol) ?? p.buyPrice;
-                const curVal = ltp * p.qty;
-                const pnl = (ltp - p.buyPrice) * p.qty;
-                const pnlPct = p.buyPrice ? ((ltp - p.buyPrice) / p.buyPrice) * 100 : 0;
-                const pos = pnl >= 0;
-                const prefix = itemPrefix(item);
+                const { item, ltp, curVal, pnl, pnlPct, pos, prefix } = holdingFigures(p);
                 return `
                     <tr>
                         <td><strong>${escapeHtml(p.symbol)}</strong><div style="font-size:11px; color:var(--c-text-tertiary);">${escapeHtml(item?.name || '')}</div></td>
@@ -1472,6 +1451,41 @@
                         <td><button class="btn-action-sm" onclick="squareOffPosition(${idx})">Square Off</button></td>
                     </tr>`;
             }).join('');
+        }
+
+        function holdingFigures(p) {
+            const item = STOCK_CATALOG[p.symbol];
+            const ltp = quotePrice(p.symbol) ?? p.buyPrice;
+            const pnl = (ltp - p.buyPrice) * p.qty;
+            return {
+                item,
+                ltp,
+                curVal: ltp * p.qty,
+                pnl,
+                pnlPct: p.buyPrice ? ((ltp - p.buyPrice) / p.buyPrice) * 100 : 0,
+                pos: pnl >= 0,
+                prefix: itemPrefix(item)
+            };
+        }
+
+        // Price ticks patch cells in place so Square Off buttons are not rebuilt.
+        function updateHoldingPrices() {
+            const tbody = el('holdingsTableBody');
+            if (!tbody) return;
+            if (!portfolio.positions.length || tbody.rows.length !== portfolio.positions.length) {
+                renderHoldings();
+                return;
+            }
+            portfolio.positions.forEach((p, idx) => {
+                const cells = tbody.rows[idx].cells;
+                const { ltp, curVal, pnl, pnlPct, pos, prefix } = holdingFigures(p);
+                const sign = pos ? '+' : '';
+                cells[4].textContent = fmtMoney(ltp, prefix);
+                cells[5].textContent = fmtMoney(curVal, prefix);
+                cells[6].textContent = sign + fmtMoney(pnl, prefix);
+                cells[7].textContent = `${sign}${pnlPct.toFixed(2)}%`;
+                cells[6].className = cells[7].className = pos ? 'positive' : 'negative';
+            });
         }
 
         function renderOrders() {
@@ -1855,9 +1869,9 @@
                     if (!changed) return;
                     appendEquityPoint();
                     savePortfolioCache();
-                    renderQuote();
+                    renderQuote(true);
                     renderSummary();
-                    renderHoldings();
+                    updateHoldingPrices();
                     renderWatchlist();
                     drawEquityChart();
                 });

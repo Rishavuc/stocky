@@ -16,18 +16,24 @@ class TokenPayload(BaseModel):
 @router.get("/status")
 async def get_integrations_status(user_id: str = Depends(current_user_id)):
     """Private configuration status. Never exposes secret values."""
-    binance_account = market_ingest.get_binance_account_status()
+    admin_ids = {item.strip() for item in (settings.ADMIN_USER_IDS or "").split(",") if item.strip()}
+    is_admin = user_id in admin_ids
+    # Shared exchange account details are administrator-only. Avoid a signed
+    # Binance call and redact account flags for ordinary users.
+    binance_account = market_ingest.get_binance_account_status() if is_admin else {}
     kite_login_url = market_ingest.get_kite_login_url()
     kite_configured = is_configured(settings.KITE_API_KEY or settings.ZERODHA_API_KEY)
     kite_token_active = is_configured(settings.KITE_ACCESS_TOKEN)
 
     return {
         "binance": {
-            "status": "connected" if binance_account.get("authenticated") else "ready",
+            "status": "connected" if binance_account.get("authenticated") else (
+                "ready" if is_configured(settings.BINANCE_API_KEY) else "not_configured"
+            ),
             "api_key_configured": is_configured(settings.BINANCE_API_KEY),
-            "account_verified": binance_account.get("authenticated", False),
-            "can_trade": binance_account.get("canTrade", False),
-            "account_type": binance_account.get("accountType", "SPOT"),
+            "account_verified": binance_account.get("authenticated") if is_admin else None,
+            "can_trade": binance_account.get("canTrade") if is_admin else None,
+            "account_type": binance_account.get("accountType") if is_admin else None,
             "supported_pairs": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "DOGEUSDT", "XRPUSDT"],
         },
         "zerodha_kite": {
@@ -65,5 +71,6 @@ async def set_kite_token(payload: TokenPayload, admin_user_id: str = Depends(req
 
 
 @router.get("/binance/account")
-async def get_binance_account(user_id: str = Depends(current_user_id)):
+async def get_binance_account(admin_user_id: str = Depends(require_admin)):
+    """Shared exchange account details are administrator-only."""
     return market_ingest.get_binance_account_status()

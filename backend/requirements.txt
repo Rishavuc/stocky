@@ -16,9 +16,8 @@ websockets>=12.0
 greenlet>=3.0
 # Live NSE/BSE (and index) price + candle feed.
 yfinance>=0.2.40
-# Real multi-layer LSTM used by the prediction service.
-# CPU build install: pip install torch --index-url https://download.pytorch.org/whl/cpu
-torch>=2.2.0
+# torch (the LSTM) lives in requirements-ml.txt; without it predictions use
+# the NumPy fallback. Keeps the Render build small.
 python-multipart>=0.0.9
 python-dotenv>=1.0.1
 pyjwt>=2.8.0

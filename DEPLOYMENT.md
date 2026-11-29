@@ -33,14 +33,17 @@ committed or printed in logs.
 | --- | --- | --- |
 | `APP_ENV` | Yes | Must be `production`; disables `/docs`, `/redoc` and `/openapi.json`. |
 | `DEBUG` | No | Keep `false`. |
+| `FRONTEND_URL` | Yes | Canonical Vercel origin; always appended to the CORS allowlist. |
+| `SERVE_FRONTEND` | No | Keep `false` on Render; Vercel serves the UI. Local defaults to `true`. |
 | `DATABASE_URL` | Yes | `postgresql+asyncpg://...` for the existing PostgreSQL database. |
 | `ALLOW_SQLITE_PRODUCTION` | No | Keep `false`. Only set `true` for a deliberate short-lived SQLite test. |
 | `JWT_SECRET_KEY` | Yes | Secret used to sign sessions. Rotate after the database exposure. |
-| `ADMIN_USER_IDS` | No | Comma-separated user IDs allowed to update the shared Kite token. |
-| `CORS_ORIGINS` | Yes | Comma-separated browser origins. Do not use `*` with credentials. |
+| `ADMIN_USER_IDS` | No | Comma-separated user IDs allowed to update shared Kite/Binance credentials. Read a user's ID from `GET /v1/auth/me`. |
+| `CORS_ORIGINS` | Yes | Extra comma-separated browser origins (e.g. local `http://localhost:5173`). Do not use `*` with credentials. |
 | `GOOGLE_CLIENT_ID` | No | Public OAuth Web client ID for Google sign-in. |
 | `ZERODHA_API_KEY`, `ZERODHA_API_SECRET`, `ZERODHA_ACCESS_TOKEN` | No | Shared broker data credentials; `*_ACCESS_TOKEN` is admin-managed at runtime. |
 | `BINANCE_API_KEY`, `BINANCE_API_SECRET` | No | Optional authenticated Binance access; public market data works without them. |
+| `BINANCE_DATA_URL` | No | Public market-data mirror; defaults to `https://data-api.binance.vision` because `api.binance.com` blocks some Render hosts. |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_DEFAULT_CHAT_ID` | No | Required for `telegram` alert delivery. Without them the event records `TELEGRAM_NOT_CONFIGURED`. |
 | `ALERT_WORKER_ENABLED` | No | Default `true`; polls alerts and resting paper limit orders inside the web process. |
 | `ALERT_CHECK_INTERVAL_SECONDS` | No | Default `60`. |
@@ -119,6 +122,10 @@ Vercel auto-deploy is not enabled for this project. After the backend is healthy
    invented numbers, and private requests carry the JWT.
 
 ## Local verification
+
+Render installs only `backend/requirements.txt` (no PyTorch), so estimates use
+the verified NumPy quantile fallback there. To exercise the real local LSTM,
+install `backend/requirements-ml.txt` before running the backend locally.
 
 ```bash
 cd backend

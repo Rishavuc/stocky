@@ -131,42 +131,51 @@ async def health_check():
 
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
-# Dedicated HTML route fallbacks
+def _serve_html(filename: str):
+    """Serve frontend pages only when this process is configured to do so."""
+    if not settings.SERVE_FRONTEND:
+        raise HTTPException(status_code=404, detail="Frontend is hosted separately.")
+    file_path = os.path.join(project_root, filename)
+    if not os.path.isfile(file_path):
+        raise HTTPException(status_code=404, detail="Frontend file not found.")
+    return FileResponse(file_path)
+
+
+# Dedicated HTML route fallbacks for local development only.
 @app.get("/", include_in_schema=False)
 async def serve_index():
-    index_file = os.path.join(project_root, "index.html")
-    if os.path.exists(index_file):
-        return FileResponse(index_file)
-    return {"message": "StockVista Analysis Platform API is running. Visit /docs for OpenAPI specs."}
+    if not settings.SERVE_FRONTEND:
+        return {"message": "StockVista Analysis Platform API is running."}
+    return _serve_html("index.html")
 
 @app.get("/login", include_in_schema=False)
 @app.get("/login.html", include_in_schema=False)
 async def serve_login():
-    return FileResponse(os.path.join(project_root, "login.html"))
+    return _serve_html("login.html")
 
 @app.get("/markets.html", include_in_schema=False)
 async def serve_markets():
-    return FileResponse(os.path.join(project_root, "markets.html"))
+    return _serve_html("markets.html")
 
 @app.get("/analysis.html", include_in_schema=False)
 async def serve_analysis():
-    return FileResponse(os.path.join(project_root, "analysis.html"))
+    return _serve_html("analysis.html")
 
 @app.get("/predictions.html", include_in_schema=False)
 async def serve_predictions():
-    return FileResponse(os.path.join(project_root, "predictions.html"))
+    return _serve_html("predictions.html")
 
 @app.get("/estimates.html", include_in_schema=False)
 async def serve_estimates():
-    return FileResponse(os.path.join(project_root, "predictions.html"))
+    return _serve_html("predictions.html")
 
 @app.get("/mock-trading.html", include_in_schema=False)
 async def serve_mock_trading():
-    return FileResponse(os.path.join(project_root, "mock-trading.html"))
+    return _serve_html("mock-trading.html")
 
 @app.get("/courses.html", include_in_schema=False)
 async def serve_courses():
-    return FileResponse(os.path.join(project_root, "courses.html"))
+    return _serve_html("courses.html")
 
 @app.get("/kite/callback", include_in_schema=False)
 @app.get("/v1/integrations/kite/callback", include_in_schema=False)
@@ -228,6 +237,8 @@ _PUBLIC_ASSETS = {
 
 
 def _serve_public_asset(filename: str):
+    if not settings.SERVE_FRONTEND:
+        raise HTTPException(status_code=404, detail="Frontend is hosted separately.")
     safe_name = os.path.basename(filename)
     file_path = os.path.join(project_root, safe_name)
     if not file_path.is_file():

@@ -72,6 +72,10 @@ CURRENCIES_MAP = {
 # Live USD/INR rates are sourced from the verified Frankfurter FX feed via
 # ``get_usd_inr_rate``. No fixed exchange-rate fallback is used.
 
+# Kite request/access tokens are alphanumeric. Reject newlines and arbitrary
+# strings before they can be written into the environment file.
+KITE_TOKEN_RE = re.compile(r"[A-Za-z0-9]{8,128}")
+
 # Verified INR crosses exposed by the Frankfurter ECB feed.
 FOREX_META = {
     "USD": {"symbol": "USDINR", "pair": "USD/INR", "name": "US Dollar / Indian Rupee", "scale": 1.0},
@@ -332,7 +336,7 @@ class MarketIngestService:
             return self._quote_cache[cache_key]
 
         try:
-            url = f"https://api.binance.com/api/v3/ticker/24hr?symbol={pair}"
+            url = f"{settings.BINANCE_DATA_URL}/api/v3/ticker/24hr?symbol={pair}"
             headers = {}
             if self.binance_key:
                 headers["X-MBX-APIKEY"] = self.binance_key
@@ -362,7 +366,7 @@ class MarketIngestService:
         b_interval = binance_interval_map.get(interval, "1d")
 
         try:
-            url = f"https://api.binance.com/api/v3/klines?symbol={pair}&interval={b_interval}&limit={limit}"
+            url = f"{settings.BINANCE_DATA_URL}/api/v3/klines?symbol={pair}&interval={b_interval}&limit={limit}"
             headers = {}
             if self.binance_key:
                 headers["X-MBX-APIKEY"] = self.binance_key
@@ -423,6 +427,8 @@ class MarketIngestService:
 
     def set_kite_access_token(self, access_token: str):
         """Set active Kite access token and persist to .env"""
+        if not KITE_TOKEN_RE.fullmatch(access_token or ""):
+            raise ValueError("Invalid Kite access token format")
         self.kite_access_token = access_token
         if self.kite_client:
             try:
@@ -1040,6 +1046,15 @@ class MarketIngestService:
     def get_all_quotes(self) -> List[QuoteResponse]:
         syms = list(INDIAN_STOCKS_MAP.keys()) + ["BTCINR", "ETHINR", "SOLINR"] + list(self._dynamic_symbols.keys())
         syms = list(dict.fromkeys(syms))
+        # Warm the stock batch and the crypto tickers in parallel so a cold
+        # call waits for the slowest feed, not the sum of every feed.
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            pool.submit(self.fetch_yfinance_universe_batch)
+            for symbol in ("BTCINR", "ETHINR", "SOLINR"):
+                pair = CRYPTO_MAP.get(symbol, {}).get("pair")
+                if pair:
+                    pool.submit(self.fetch_binance_ticker, pair)
+
         res = []
         for s in syms:
             q = self.get_quote(s)
@@ -1243,17 +1258,14 @@ class MarketIngestService:
         return [dict(x) for x in rows]
 
     def get_usd_inr_rate(self) -> Optional[float]:
-        """Return a verified USD/INR rate from FX or Binance cross-rates."""
+        """Return a verified USD/INR rate from the FX feed, else None.
+
+        BTCINR is itself BTCUSDT times this rate, so deriving the rate from
+        those quotes would be circular. Never substitute a fixed FX value.
+        """
         for row in self.get_currencies_catalog():
             if row.get("symbol") == "USDINR" and row.get("price"):
                 return float(row["price"])
-        try:
-            inr = self.get_quote("BTCINR")
-            usdt = self.get_quote("BTCUSDT")
-            if inr and usdt and usdt.price and not inr.is_synthetic and not usdt.is_synthetic:
-                return float(inr.price) / float(usdt.price)
-        except Exception:
-            pass
         return None
 
     def _fetch_mutual_fund(self, code: int) -> Optional[Dict[str, Any]]:

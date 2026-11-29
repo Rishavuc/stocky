@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     APP_HOST: str = "0.0.0.0"
     APP_PORT: int = 8000
 
+    # Render hosts only the API; Vercel hosts the browser UI. Preserve local
+    # static serving while keeping repository/backend files off the web.
+    SERVE_FRONTEND: bool = not os.getenv("RENDER")
+    FRONTEND_URL: str = "https://stockvista-analysis-platform.vercel.app"
+
     # Database. Production uses a managed PostgreSQL URL supplied by Render.
     DATABASE_URL: str = "sqlite+aiosqlite:///./investors_eye.db"
     ALLOW_SQLITE_PRODUCTION: bool = False
@@ -68,6 +73,8 @@ class Settings(BaseSettings):
 
     BINANCE_API_KEY: Optional[str] = None
     BINANCE_API_SECRET: Optional[str] = None
+    # Public market data mirror: api.binance.com geo-blocks Render's US hosts.
+    BINANCE_DATA_URL: str = "https://data-api.binance.vision"
 
     UPSTOX_API_KEY: Optional[str] = None
     UPSTOX_API_SECRET: Optional[str] = None
@@ -92,7 +99,7 @@ class Settings(BaseSettings):
         cleaned = [str(item).strip().rstrip("/") for item in value if str(item).strip()]
         if "*" in cleaned:
             raise ValueError("CORS_ORIGINS must not contain '*' when credentials are enabled")
-        return cleaned
+        return list(dict.fromkeys(cleaned))
 
     class Config:
         env_file = str(ENV_FILE)
@@ -100,6 +107,13 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+# FRONTEND_URL is the canonical browser origin and must stay allowed even when
+# an operator overrides the extra CORS_ORIGINS list.
+if settings.FRONTEND_URL:
+    canonical = settings.FRONTEND_URL.rstrip("/")
+    if canonical not in settings.CORS_ORIGINS:
+        settings.CORS_ORIGINS.append(canonical)
 
 # Local development gets an ephemeral secret so tokens still work out of the
 # box. Production must supply JWT_SECRET_KEY explicitly (checked at startup).

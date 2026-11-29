@@ -577,7 +577,8 @@ class LSTMPredictionEngine:
 
         avg_correct = float(np.mean(correct_moves)) if correct_moves else 0.0
         avg_wrong = float(np.mean(wrong_moves)) if wrong_moves else 0.0
-        win_loss = round(avg_correct / avg_wrong, 2) if avg_wrong > 0 else float(max(1.0, len(correct_moves)))
+        # No wrong calls means the ratio is undefined; never report the win count as a ratio.
+        win_loss = round(avg_correct / avg_wrong, 2) if avg_wrong > 0 else None
 
         strat = np.array(strat_returns, dtype=np.float64)
         if len(strat) > 1 and np.std(strat) > 0:

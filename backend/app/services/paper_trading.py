@@ -1,7 +1,7 @@
 import asyncio
 import itertools
 import json
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Callable, Dict, List, Optional, TypeVar
 
 from fastapi.concurrency import run_in_threadpool
@@ -17,6 +17,13 @@ T = TypeVar("T")
 
 MIS_LEVERAGE = 5
 QTY_EPSILON = 1e-9  # treat float dust left after selling crypto as zero
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def _ist_time(moment: Optional[datetime] = None) -> str:
+    """Order-history display time in IST; audit timestamps stay UTC."""
+    moment = moment or datetime.utcnow()
+    return moment.replace(tzinfo=timezone.utc).astimezone(IST).strftime("%I:%M %p")
 
 
 def _usd_inr() -> Optional[float]:
@@ -155,7 +162,7 @@ class PaperTradingEngine:
             self._ids = itertools.count(max(order_id + 1, next(self._ids)))
         self.orders.insert(0, {
             "id": order_id,
-            "time": now.strftime("%I:%M %p"),
+            "time": _ist_time(now),
             "placed_at": placed_at or now.isoformat(),
             "filled_at": now.isoformat(),
             "side": side,
@@ -192,13 +199,15 @@ class PaperTradingEngine:
                 still_pending.append(order)
                 continue
             try:
-                # A resting limit fills at its limit price, which is at or
-                # better than the current verified price for that side.
+                # Fill at the better of the verified market price and the
+                # limit: if price gapped past the limit, execute at market.
+                limit = float(order["price"])
+                fill_price = min(ltp, limit) if order["side"] == "BUY" else max(ltp, limit)
                 self._fill(
                     order["symbol"], order["side"], order["product"],
-                    order["qty"], float(order["price"]),
+                    order["qty"], fill_price,
                     status="EXECUTED", order_type="LIMIT",
-                    order_id=int(order["id"]), limit_price=float(order["price"]),
+                    order_id=int(order["id"]), limit_price=limit,
                     placed_at=order.get("placed_at") or order.get("time"),
                 )
                 changed = True
@@ -208,6 +217,7 @@ class PaperTradingEngine:
                     "status": "REJECTED",
                     "reason": str(e),
                     "pnl": None,
+                    "time": _ist_time(),
                     "filled_at": datetime.utcnow().isoformat(),
                     "limit_price": float(order["price"]),
                 })
@@ -315,7 +325,7 @@ class PaperTradingEngine:
         placed = datetime.utcnow()
         order = {
             "id": next(self._ids),
-            "time": placed.strftime("%I:%M %p"),
+            "time": _ist_time(placed),
             "placed_at": placed.isoformat(),
             "filled_at": None,
             "side": side,
@@ -341,7 +351,7 @@ class PaperTradingEngine:
             if order["id"] == order_id:
                 self.pending_orders.remove(order)
                 self.orders.insert(0, {**order, "status": "CANCELLED", "pnl": None,
-                                       "time": datetime.utcnow().strftime("%I:%M %p")})
+                                       "time": _ist_time()})
                 return {"success": True, "message": f"Cancelled LIMIT {order['side']} {order['symbol']}"}
         raise ValueError(f"No pending order with id {order_id}")
 

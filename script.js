@@ -39,8 +39,9 @@ document.addEventListener('DOMContentLoaded', () => {
             Promise.all([
                 window.apiClient.getIndices(),
                 window.apiClient.getQuote('BTCUSDT'),
-                window.apiClient.getQuote('ETHUSDT')
-            ]).then(([indices, btc, eth]) => {
+                window.apiClient.getQuote('ETHUSDT'),
+                window.apiClient.getCurrenciesCatalog()
+            ]).then(([indices, btc, eth, currencies]) => {
                 tickerData.length = 0;
                 (Array.isArray(indices) ? indices : []).forEach(idx => {
                     const value = Number(idx && idx.value);
@@ -64,6 +65,19 @@ document.addEventListener('DOMContentLoaded', () => {
                         positive: Number.isFinite(pct) ? pct >= 0 : true
                     });
                 });
+                const usdInr = Array.isArray(currencies)
+                    ? currencies.find(c => c && c.symbol === 'USDINR')
+                    : null;
+                const fxPrice = Number(usdInr && usdInr.price);
+                if (usdInr && Number.isFinite(fxPrice) && fxPrice > 0) {
+                    const fxPct = Number(usdInr.change_pct);
+                    tickerData.push({
+                        name: 'USD/INR',
+                        value: fxPrice.toFixed(2),
+                        change: formatTickerChange(fxPct),
+                        positive: Number.isFinite(fxPct) ? fxPct >= 0 : true
+                    });
+                }
                 renderTrack();
             }).catch(() => {
                 tickerData.length = 0;
@@ -237,8 +251,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         positive: q.change >= 0,
                         sparkline: [q.price, q.price]
                     }));
-                } else if (tab === 'indian') {
-                    const indices = await window.apiClient.getIndices();
+                } else {
+                    // Indian and global indices share the same IndexOverview shape.
+                    const indices = tab === 'global'
+                        ? await window.apiClient.getGlobalIndices()
+                        : await window.apiClient.getIndices();
                     data = (indices || []).map(idx => ({
                         name: idx.name,
                         value: idx.value.toLocaleString('en-IN', { maximumFractionDigits: 2 }),
@@ -247,9 +264,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         positive: idx.positive,
                         sparkline: idx.sparkline && idx.sparkline.length > 1 ? idx.sparkline : [idx.value, idx.value]
                     }));
-                } else {
-                    grid.innerHTML = `<div style="padding:28px; text-align:center; color:var(--c-text-tertiary); font-size:13px;">Global index feed is not connected. No sample values are shown.</div>`;
-                    return;
                 }
             } catch (e) {
                 grid.innerHTML = `<div style="padding:28px; text-align:center; color:var(--c-text-tertiary); font-size:13px;">Live index data temporarily unavailable.</div>`;
@@ -360,16 +374,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
             }
+            showMessage('Loading…');
             window.apiClient.getTrending().then(data => {
-                if (data) {
-                    cachedTrending = data;
-                    const mapTab = { gainers: 'gainers', losers: 'losers', active: 'most_active' };
-                    const list = data[mapTab[tab] || 'gainers'];
-                    if (list && list.length > 0) {
-                        displayRows(list);
-                    }
-                }
-            }).catch(() => {});
+                if (data) cachedTrending = data;
+                const mapTab = { gainers: 'gainers', losers: 'losers', active: 'most_active' };
+                const list = data && data[mapTab[tab] || 'gainers'];
+                if (list && list.length > 0) displayRows(list);
+                else showMessage('Data unavailable right now');
+            }).catch(() => showMessage('Data unavailable right now'));
+        }
+
+        function showMessage(text) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--c-text-tertiary);">${text}</td></tr>`;
         }
     }
 
@@ -474,20 +490,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (window.apiClient) {
-            Promise.all([
+            // A failed estimate must not prevent verified candles from being drawn.
+            Promise.allSettled([
                 window.apiClient.getCandles(sym, '1d', 20),
                 window.apiClient.getEstimate(sym, 7)
-            ]).then(([candles, pred]) => {
+            ]).then(([candlesResult, predResult]) => {
+                const candles = candlesResult.status === 'fulfilled' ? candlesResult.value : null;
+                const pred = predResult.status === 'fulfilled' ? predResult.value : null;
                 if (candles && candles.length > 0) {
                     const actualData = candles.map(c => c.close);
                     let predictedData = [actualData[actualData.length - 1]];
                     const pts = pred && (pred.forecast_points || pred.predictions);
                     if (pts && pts.length > 0) {
                         predictedData = [actualData[actualData.length - 1], ...pts.map(p => p.predicted)];
-                        renderChartLines(actualData, predictedData);
                     }
+                    renderChartLines(actualData, predictedData);
                 }
-            }).catch(() => {});
+            });
         }
     }
 

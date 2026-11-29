@@ -41,7 +41,8 @@ def test_limit_order_history_preserves_id_limit_price_and_timestamps(monkeypatch
     assert record["status"] == "EXECUTED"
     assert record["order_type"] == "LIMIT"
     assert record["limit_price"] == 90.0
-    assert record["price"] == 90.0
+    # Price improvement: BUY fills at the lower verified market price.
+    assert record["price"] == 89.0
     assert record["placed_at"] and record["filled_at"]
 
 
