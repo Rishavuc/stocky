@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="320" viewBox="0 0 960 320" role="img" aria-labelledby="hb-title hb-desc">
+  <title id="hb-title">StockVista</title>
+  <desc id="hb-desc">StockVista wordmark with a cartoon eye mascot, bouncing candlesticks and an illustrative ticker tape.</desc>
+  <defs>
+    <style>
+      text { font-family: 'Comic Sans MS','Chalkboard SE','Comic Neue','Marker Felt',ui-rounded,system-ui,sans-serif; fill: #1F1B2E; }
+      .ink { stroke: #1F1B2E; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+      .bob { animation: bob 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .c1 { animation: hop 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom; }
+      .c2 { animation: hop 1.8s ease-in-out 0.3s infinite; transform-box: fill-box; transform-origin: bottom; }
+      .c3 { animation: hop 1.8s ease-in-out 0.6s infinite; transform-box: fill-box; transform-origin: bottom; }
+      .c4 { animation: hop 1.8s ease-in-out 0.9s infinite; transform-box: fill-box; transform-origin: bottom; }
+      .blink { animation: blink 5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .look { animation: look 7s ease-in-out infinite; }
+      .ticker { animation: scroll 26s linear infinite; }
+      .tape { animation: wiggle 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+      @keyframes hop { 0%, 100% { transform: translateY(0) scaleY(1); } 40% { transform: translateY(-10px) scaleY(1.04); } 70% { transform: translateY(0) scaleY(0.96); } }
+      @keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(0.08); } 97% { transform: scaleY(1); } }
+      @keyframes look { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(-7px, 2px); } 60% { transform: translate(7px, -2px); } }
+      @keyframes scroll { from { transform: translateX(0); } to { transform: translateX(-1200px); } }
+      @keyframes wiggle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#1F1B2E" opacity="0.10"/>
+    </pattern>
+    <clipPath id="tapeClip">
+      <rect x="24" y="240" width="912" height="52" rx="16"/>
+    </clipPath>
+    <clipPath id="pupilClip">
+      <circle cx="0" cy="0" r="21"/>
+    </clipPath>
+    <g id="up"><polygon points="0,7 8,-7 16,7" fill="#22C55E" stroke="#FFF8E7" stroke-width="2" stroke-linejoin="round"/></g>
+    <g id="down"><polygon points="0,-7 8,7 16,-7" fill="#EF4444" stroke="#FFF8E7" stroke-width="2" stroke-linejoin="round"/></g>
+  </defs>
+
+  <!-- card -->
+  <rect x="4" y="4" width="952" height="312" rx="28" fill="#FFF8E7" stroke="#1F1B2E" stroke-width="4"/>
+  <rect x="4" y="4" width="952" height="312" rx="28" fill="url(#dots)"/>
+
+  <!-- wordmark with sticker shadow -->
+  <g class="bob">
+    <text x="62" y="136" font-size="86" font-weight="900" letter-spacing="2" fill="#1F1B2E" stroke="#1F1B2E" stroke-width="10" stroke-linejoin="round">StockVista</text>
+    <text x="56" y="130" font-size="86" font-weight="900" letter-spacing="2" stroke="#1F1B2E" stroke-width="7" stroke-linejoin="round" paint-order="stroke"><tspan fill="#FFE08A">Stock</tspan><tspan fill="#B8F2D0">Vista</tspan></text>
+  </g>
+
+  <!-- tagline on tape -->
+  <g class="tape">
+    <rect x="58" y="160" width="640" height="40" rx="10" fill="#1F1B2E"/>
+    <rect x="52" y="154" width="640" height="40" rx="10" fill="#BFE3FF" class="ink"/>
+    <text x="372" y="180" font-size="17" font-weight="700" text-anchor="middle">Markets, LSTM estimates and paper trading for India and crypto</text>
+  </g>
+
+  <!-- bouncing mini candlesticks -->
+  <g transform="translate(624,0)">
+    <line x1="16" y1="64" x2="16" y2="140" class="ink"/>
+    <g class="c1"><rect x="6" y="84" width="20" height="40" rx="5" fill="#22C55E" class="ink"/></g>
+    <line x1="50" y1="78" x2="50" y2="140" class="ink"/>
+    <g class="c2"><rect x="40" y="94" width="20" height="30" rx="5" fill="#EF4444" class="ink"/></g>
+    <line x1="84" y1="50" x2="84" y2="140" class="ink"/>
+    <g class="c3"><rect x="74" y="66" width="20" height="58" rx="5" fill="#22C55E" class="ink"/></g>
+    <line x1="118" y1="40" x2="118" y2="140" class="ink"/>
+    <g class="c4"><rect x="108" y="54" width="20" height="46" rx="5" fill="#22C55E" class="ink"/></g>
+    <line x1="-4" y1="140" x2="140" y2="140" class="ink"/>
+  </g>
+
+  <!-- eye mascot -->
+  <g class="bob" style="animation-delay: 0.8s">
+    <!-- legs -->
+    <path d="M818 186 L812 218 M858 186 L864 218" class="ink" fill="none"/>
+    <ellipse cx="804" cy="222" rx="14" ry="7" fill="#FFB8D9" class="ink"/>
+    <ellipse cx="872" cy="222" rx="14" ry="7" fill="#FFB8D9" class="ink"/>
+    <!-- arms -->
+    <path d="M772 128 Q748 112 752 90" class="ink" fill="none"/>
+    <path d="M906 128 Q930 146 940 130" class="ink" fill="none"/>
+    <!-- sticker shadow + body -->
+    <circle cx="844" cy="122" r="74" fill="#1F1B2E"/>
+    <circle cx="838" cy="116" r="74" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="4"/>
+    <g class="blink">
+      <circle cx="838" cy="116" r="66" fill="#FFFFFF"/>
+      <g class="look">
+        <g transform="translate(838,116)">
+          <circle r="38" fill="#BFE3FF" class="ink"/>
+          <circle r="38" fill="none" stroke="#D9C8FF" stroke-width="6" opacity="0.8"/>
+          <circle r="21" fill="#1F1B2E"/>
+          <!-- candlestick reflected in the pupil -->
+          <g clip-path="url(#pupilClip)" opacity="0.95">
+            <line x1="-6" y1="-15" x2="-6" y2="12" stroke="#B8F2D0" stroke-width="2" stroke-linecap="round"/>
+            <rect x="-10" y="-8" width="8" height="13" rx="2" fill="#22C55E" stroke="#B8F2D0" stroke-width="1.5"/>
+            <line x1="6" y1="-10" x2="6" y2="15" stroke="#FFC4A8" stroke-width="2" stroke-linecap="round"/>
+            <rect x="2" y="-4" width="8" height="11" rx="2" fill="#EF4444" stroke="#FFC4A8" stroke-width="1.5"/>
+          </g>
+          <circle cx="11" cy="-12" r="6" fill="#FFFFFF"/>
+          <circle cx="-12" cy="11" r="3" fill="#FFFFFF" opacity="0.8"/>
+        </g>
+      </g>
+    </g>
+    <!-- brows and cheeks -->
+    <path d="M800 32 Q822 20 842 30" class="ink" fill="none" stroke-width="5"/>
+    <ellipse cx="786" cy="156" rx="10" ry="6" fill="#FFB8D9" opacity="0.8"/>
+    <ellipse cx="890" cy="156" rx="10" ry="6" fill="#FFB8D9" opacity="0.8"/>
+  </g>
+
+  <!-- ticker tape -->
+  <text x="690" y="232" font-size="12" text-anchor="end" opacity="0.75">ticker is illustrative, not live prices</text>
+  <rect x="30" y="246" width="912" height="52" rx="16" fill="#1F1B2E"/>
+  <rect x="24" y="240" width="912" height="52" rx="16" fill="#1F1B2E" stroke="#1F1B2E" stroke-width="4"/>
+  <g clip-path="url(#tapeClip)">
+    <g class="ticker">
+      <g id="tickerRow" font-size="16" font-weight="700">
+        <use href="#up" x="48" y="266"/><text x="72" y="272" style="fill:#FFF8E7">NIFTY 50</text>
+        <use href="#up" x="198" y="266"/><text x="222" y="272" style="fill:#FFF8E7">SENSEX</text>
+        <use href="#down" x="348" y="266"/><text x="372" y="272" style="fill:#FFF8E7">BANKNIFTY</text>
+        <use href="#up" x="498" y="266"/><text x="522" y="272" style="fill:#FFF8E7">RELIANCE</text>
+        <use href="#down" x="648" y="266"/><text x="672" y="272" style="fill:#FFF8E7">TCS</text>
+        <use href="#up" x="798" y="266"/><text x="822" y="272" style="fill:#FFF8E7">INFY</text>
+        <use href="#up" x="948" y="266"/><text x="972" y="272" style="fill:#FFF8E7">BTCUSDT</text>
+        <use href="#down" x="1098" y="266"/><text x="1122" y="272" style="fill:#FFF8E7">ETHUSDT</text>
+      </g>
+      <use href="#tickerRow" x="1200" y="0"/>
+    </g>
+  </g>
+</svg>

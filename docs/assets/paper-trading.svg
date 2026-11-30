@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="title desc">
+  <title id="title">StockVista paper trading order lifecycle</title>
+  <desc id="desc">An order ticket (BUY or SELL, MARKET or LIMIT, CNC delivery or MIS intraday at 5x leverage) is validated, margin-checked against virtual cash that starts at 10,00,000 rupees, then either executes at the live price or rests as a pending limit order. Fills update positions, realized and unrealized P and L, and the equity curve.</desc>
+  <defs>
+    <style>
+      text{font-family:'Comic Sans MS','Chalkboard SE','Comic Neue','Marker Felt',ui-rounded,system-ui,sans-serif;fill:#1F1B2E}
+      .t{font-size:20px;font-weight:700}
+      .tt{font-size:22px;font-weight:700}
+      .s{font-size:13px}
+      .m{font-size:14px;font-weight:700}
+      .ink{stroke:#1F1B2E;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+      .ink3{stroke:#1F1B2E;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+      .bob{animation:bob 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+      .d1{animation-delay:.4s}.d2{animation-delay:.8s}.d3{animation-delay:1.2s}.d4{animation-delay:1.6s}.d5{animation-delay:2s}.d6{animation-delay:2.4s}
+      @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+      .flow{fill:none;stroke:#1F1B2E;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:8 8;animation:march 1s linear infinite}
+      @keyframes march{to{stroke-dashoffset:-16}}
+      .tape{animation:wiggle 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+      @keyframes wiggle{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
+      .coin{animation:hop 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+      @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+      .eq{stroke-dasharray:100;stroke-dashoffset:100;animation:draw 6s ease-out infinite}
+      .eq2{stroke-dasharray:100;stroke-dashoffset:100;animation:draw2 6s ease-out infinite}
+      @keyframes draw{0%{stroke-dashoffset:100}40%,100%{stroke-dashoffset:0}}
+      @keyframes draw2{0%,35%{stroke-dashoffset:100}65%,100%{stroke-dashoffset:0}}
+      @media (prefers-reduced-motion: reduce){*{animation:none !important}.eq,.eq2{stroke-dashoffset:0}}
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.2" fill="#1F1B2E" opacity="0.08"/>
+    </pattern>
+    <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1F1B2E"/>
+    </marker>
+  </defs>
+
+  <rect x="2" y="2" width="956" height="556" rx="28" fill="#FFF8E7" stroke="#1F1B2E" stroke-width="4"/>
+  <rect x="2" y="2" width="956" height="556" rx="28" fill="url(#dots)"/>
+
+  <g transform="rotate(-2 480 40)">
+    <g class="tape">
+      <rect x="282" y="16" width="396" height="46" rx="8" fill="#FFE08A" class="ink3"/>
+      <text x="480" y="46" text-anchor="middle" class="tt">Paper trading order lifecycle</text>
+    </g>
+  </g>
+
+  <!-- arrows -->
+  <path class="flow" d="M250 165 H279" marker-end="url(#ah)"/>
+  <path class="flow" d="M500 165 H529" marker-end="url(#ah)"/>
+  <path class="flow" d="M750 165 H779" marker-end="url(#ah)"/>
+  <path class="flow" d="M830 245 V294" marker-end="url(#ah)" style="stroke:#22C55E"/>
+  <path class="flow" d="M915 245 V262 H948 V477 H936" marker-end="url(#ah)"/>
+  <path class="flow" d="M800 425 V401" marker-end="url(#ah)" style="stroke:#22C55E"/>
+  <path class="flow" d="M740 347 H706" marker-end="url(#ah)"/>
+  <path class="flow" d="M510 415 H476" marker-end="url(#ah)"/>
+  <path class="flow" d="M290 415 H256" marker-end="url(#ah)"/>
+  <text x="840" y="276" class="s">yes</text>
+  <text x="888" y="280" class="s">no</text>
+  <text x="808" y="418" class="s">LTP hits limit</text>
+
+  <!-- order ticket -->
+  <g class="bob">
+    <rect x="36" y="91" width="214" height="160" rx="18" fill="#1F1B2E"/>
+    <rect x="30" y="85" width="214" height="160" rx="18" fill="#FFE08A" class="ink"/>
+    <text x="48" y="114" class="t">Order ticket</text>
+    <g class="ink3">
+      <rect x="48" y="126" width="56" height="24" rx="12" fill="#22C55E"/>
+      <rect x="110" y="126" width="56" height="24" rx="12" fill="#EF4444"/>
+    </g>
+    <text x="76" y="143" text-anchor="middle" class="m">BUY</text>
+    <text x="138" y="143" text-anchor="middle" class="m">SELL</text>
+    <text x="48" y="172" class="s">MARKET or LIMIT</text>
+    <text x="48" y="190" class="s">CNC delivery (1x)</text>
+    <text x="48" y="208" class="s">MIS intraday (5x)</text>
+    <text x="48" y="230" class="s">POST /v1/paper/orders</text>
+  </g>
+
+  <!-- validate -->
+  <g class="bob d1">
+    <rect x="291" y="91" width="209" height="160" rx="18" fill="#1F1B2E"/>
+    <rect x="285" y="85" width="209" height="160" rx="18" fill="#BFE3FF" class="ink"/>
+    <text x="301" y="114" class="t">Validate</text>
+    <text x="301" y="138" class="s">listed NSE stock or</text>
+    <text x="301" y="155" class="s">crypto pair only</text>
+    <text x="301" y="176" class="s">whole shares for stocks</text>
+    <text x="301" y="197" class="s">MIS: NSE stocks only</text>
+    <text x="301" y="218" class="s">verified live LTP, no</text>
+    <text x="301" y="235" class="s">synthetic prices</text>
+  </g>
+
+  <!-- margin check + wallet -->
+  <g class="bob d2">
+    <rect x="541" y="91" width="209" height="160" rx="18" fill="#1F1B2E"/>
+    <rect x="535" y="85" width="209" height="160" rx="18" fill="#B8F2D0" class="ink"/>
+    <text x="551" y="114" class="t">Margin check</text>
+    <text x="551" y="138" class="s">cash starts at</text>
+    <text x="551" y="156" class="m">₹10,00,000</text>
+    <text x="551" y="178" class="s">CNC: full order value</text>
+    <text x="551" y="196" class="s">MIS: value / 5</text>
+    <text x="551" y="214" class="s">crypto x live USD/INR</text>
+    <text x="551" y="234" class="s" fill="#EF4444" style="fill:#EF4444">short: HTTP 400</text>
+    <!-- wallet -->
+    <rect x="680" y="128" width="50" height="34" rx="8" fill="#FFC4A8" class="ink3"/>
+    <rect x="712" y="138" width="18" height="14" rx="5" fill="#FFF8E7" class="ink3"/>
+    <circle cx="719" cy="145" r="2.5" fill="#1F1B2E"/>
+    <g class="coin">
+      <circle cx="704" cy="114" r="10" fill="#FFE08A" class="ink3"/>
+      <text x="704" y="119" text-anchor="middle" class="m">₹</text>
+    </g>
+  </g>
+
+  <!-- decision -->
+  <g class="bob d3">
+    <rect x="791" y="91" width="139" height="154" rx="18" fill="#1F1B2E"/>
+    <rect x="785" y="85" width="139" height="154" rx="18" fill="#D9C8FF" class="ink"/>
+    <text x="801" y="114" class="t">Fill now?</text>
+    <path d="M855 128 L878 150 L855 172 L832 150 Z" fill="#FFF8E7" class="ink3"/>
+    <text x="855" y="156" text-anchor="middle" class="m">?</text>
+    <text x="801" y="194" class="s">MARKET, or a</text>
+    <text x="801" y="211" class="s">LIMIT already</text>
+    <text x="801" y="228" class="s">marketable</text>
+  </g>
+
+  <!-- executed -->
+  <g class="bob d4">
+    <rect x="746" y="306" width="184" height="95" rx="18" fill="#1F1B2E"/>
+    <rect x="740" y="300" width="184" height="95" rx="18" fill="#B8F2D0" class="ink"/>
+    <text x="756" y="328" class="t">EXECUTED</text>
+    <text x="756" y="350" class="s">fills at live LTP</text>
+    <text x="756" y="368" class="s">limit fills at limit</text>
+    <text x="756" y="385" class="s">or better</text>
+  </g>
+
+  <!-- pending -->
+  <g class="bob d5">
+    <rect x="746" y="431" width="184" height="105" rx="18" fill="#1F1B2E"/>
+    <rect x="740" y="425" width="184" height="105" rx="18" fill="#FFB8D9" class="ink" stroke-dasharray="10 8"/>
+    <text x="756" y="452" class="t">PENDING</text>
+    <text x="756" y="472" class="s">resting LIMIT order</text>
+    <text x="756" y="489" class="s">worker rechecks LTP</text>
+    <text x="756" y="506" class="s">cancel: CANCELLED</text>
+    <text x="756" y="523" class="s">short cash: REJECTED</text>
+  </g>
+
+  <!-- positions -->
+  <g class="bob d6">
+    <rect x="516" y="306" width="190" height="230" rx="18" fill="#1F1B2E"/>
+    <rect x="510" y="300" width="190" height="230" rx="18" fill="#BFE3FF" class="ink"/>
+    <text x="526" y="328" class="t">Positions</text>
+    <text x="526" y="352" class="s">key SYMBOL_CNC or</text>
+    <text x="526" y="369" class="s">SYMBOL_MIS</text>
+    <text x="526" y="390" class="s">weighted avg buy</text>
+    <text x="526" y="411" class="s">square-off sells all</text>
+    <text x="526" y="432" class="s">one book per user</text>
+    <text x="526" y="449" class="s">in paper_books</text>
+    <!-- coin stack -->
+    <g class="coin">
+      <ellipse cx="605" cy="508" rx="22" ry="8" fill="#FFE08A" class="ink3"/>
+      <ellipse cx="605" cy="496" rx="22" ry="8" fill="#FFE08A" class="ink3"/>
+      <ellipse cx="605" cy="484" rx="22" ry="8" fill="#FFE08A" class="ink3"/>
+    </g>
+  </g>
+
+  <!-- P and L -->
+  <g class="bob d1">
+    <rect x="296" y="306" width="180" height="230" rx="18" fill="#1F1B2E"/>
+    <rect x="290" y="300" width="180" height="230" rx="18" fill="#FFE08A" class="ink"/>
+    <text x="306" y="328" class="t">P&amp;L</text>
+    <text x="306" y="352" class="s">realized on SELL:</text>
+    <text x="306" y="369" class="s">(sell - avg) x qty</text>
+    <text x="306" y="390" class="s">unrealized: live LTP</text>
+    <text x="306" y="407" class="s">vs avg buy price</text>
+    <text x="306" y="428" class="s">MIS sell returns</text>
+    <text x="306" y="445" class="s">margin + profit</text>
+    <g class="ink3">
+      <rect x="316" y="482" width="22" height="34" rx="4" fill="#22C55E"/>
+      <rect x="346" y="466" width="22" height="50" rx="4" fill="#22C55E"/>
+      <rect x="376" y="494" width="22" height="22" rx="4" fill="#EF4444"/>
+      <rect x="406" y="474" width="22" height="42" rx="4" fill="#22C55E"/>
+    </g>
+  </g>
+
+  <!-- equity curve -->
+  <g class="bob d2">
+    <rect x="36" y="306" width="220" height="230" rx="18" fill="#1F1B2E"/>
+    <rect x="30" y="300" width="220" height="230" rx="18" fill="#B8F2D0" class="ink"/>
+    <text x="46" y="328" class="t">Equity curve</text>
+    <text x="46" y="350" class="s">cash + margin used</text>
+    <text x="46" y="367" class="s">+ unrealized P&amp;L</text>
+    <rect x="46" y="380" width="188" height="110" rx="12" fill="#FFF8E7" class="ink3"/>
+    <path d="M58 466 L80 452 L100 458 L122 432 L142 438 L160 412" fill="none" stroke="#22C55E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="100" class="eq"/>
+    <path d="M160 412 L178 426 L196 420 L222 446" fill="none" stroke="#EF4444" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="100" class="eq2"/>
+    <text x="46" y="510" class="s">green rising, red falling</text>
+  </g>
+
+  <!-- packets: coins riding the flow -->
+  <g>
+    <circle r="8" fill="#FFE08A" stroke="#1F1B2E" stroke-width="2.5"/>
+    <animateMotion dur="5s" repeatCount="indefinite" path="M140 165 H830 V347 H140"/>
+  </g>
+  <g>
+    <circle r="7" fill="#FFB8D9" stroke="#1F1B2E" stroke-width="2.5"/>
+    <animateMotion dur="4s" repeatCount="indefinite" path="M915 245 V262 H948 V477 H860 V425"/>
+  </g>
+</svg>

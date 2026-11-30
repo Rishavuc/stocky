@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 570" width="960" height="570" role="img" aria-labelledby="title desc">
+  <title id="title">StockVista estimates pipeline</title>
+  <desc id="desc">OHLCV candles become 60-bar windows of scaled log returns, a multi-layer LSTM trained on pinball loss at q 0.1, 0.5 and 0.9 forecasts 3, 7, 14 or 30 days, the p10 to p90 band is drawn as a fan chart, a walk-forward backtest reports Sharpe, win/loss and max drawdown, and the UI shows it with CSV export. A NumPy empirical-quantile fallback runs when PyTorch is unavailable.</desc>
+  <defs>
+    <style>
+      text{font-family:'Comic Sans MS','Chalkboard SE','Comic Neue','Marker Felt',ui-rounded,system-ui,sans-serif;fill:#1F1B2E}
+      .t{font-size:20px;font-weight:700}
+      .tt{font-size:22px;font-weight:700}
+      .s{font-size:13px}
+      .m{font-size:14px;font-weight:700}
+      .ink{stroke:#1F1B2E;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+      .ink3{stroke:#1F1B2E;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+      .bob{animation:bob 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+      .d1{animation-delay:.4s}.d2{animation-delay:.8s}.d3{animation-delay:1.2s}.d4{animation-delay:1.6s}.d5{animation-delay:2s}.d6{animation-delay:2.4s}
+      @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+      .flow{fill:none;stroke:#1F1B2E;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:8 8;animation:march 1s linear infinite}
+      @keyframes march{to{stroke-dashoffset:-16}}
+      .tape{animation:wiggle 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+      @keyframes wiggle{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
+      .glow{animation:glow 2.4s ease-in-out infinite}
+      @keyframes glow{0%,100%{opacity:.15}50%{opacity:.85}}
+      .band{animation:band 6s ease-out infinite}
+      @keyframes band{0%{opacity:0}45%,100%{opacity:.75}}
+      .edge{stroke-dasharray:100;stroke-dashoffset:100;animation:draw 6s ease-out infinite}
+      .mid{stroke-dasharray:100;stroke-dashoffset:100;animation:draw 6s ease-out infinite;animation-delay:.3s}
+      @keyframes draw{0%{stroke-dashoffset:100}45%,100%{stroke-dashoffset:0}}
+      @media (prefers-reduced-motion: reduce){*{animation:none !important}.edge,.mid{stroke-dashoffset:0}.band{opacity:.75}}
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.2" fill="#1F1B2E" opacity="0.08"/>
+    </pattern>
+    <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1F1B2E"/>
+    </marker>
+  </defs>
+
+  <!-- card -->
+  <rect x="2" y="2" width="956" height="566" rx="28" fill="#FFF8E7" stroke="#1F1B2E" stroke-width="4"/>
+  <rect x="2" y="2" width="956" height="566" rx="28" fill="url(#dots)"/>
+
+  <!-- title tape -->
+  <g transform="rotate(-2 480 40)">
+    <g class="tape">
+      <rect x="288" y="16" width="384" height="46" rx="8" fill="#FFE08A" class="ink3"/>
+      <text x="480" y="46" text-anchor="middle" class="tt">StockVista estimates pipeline</text>
+    </g>
+  </g>
+
+  <!-- arrows -->
+  <path class="flow" d="M250 165 H284" marker-end="url(#ah)"/>
+  <path class="flow" d="M510 165 H544" marker-end="url(#ah)"/>
+  <path class="flow" d="M400 240 V280" marker-end="url(#ah)"/>
+  <path class="flow" d="M825 270 V389" marker-end="url(#ah)"/>
+  <path class="flow" d="M670 326 H760 V389" marker-end="url(#ah)" style="stroke:#EF4444"/>
+  <path class="flow" d="M720 465 H696" marker-end="url(#ah)"/>
+  <path class="flow" d="M470 465 H446" marker-end="url(#ah)"/>
+  <path class="flow" d="M245 465 H221" marker-end="url(#ah)"/>
+  <text x="410" y="266" class="s">no torch?</text>
+  <text x="836" y="336" class="s">LSTM path</text>
+
+  <!-- A: OHLCV history -->
+  <g class="bob">
+    <rect x="36" y="96" width="220" height="150" rx="18" fill="#1F1B2E"/>
+    <rect x="30" y="90" width="220" height="150" rx="18" fill="#BFE3FF" class="ink"/>
+    <text x="48" y="122" class="t">OHLCV history</text>
+    <text x="48" y="146" class="s">market_ingest 1d candles</text>
+    <text x="48" y="164" class="s">up to 500 real bars</text>
+    <text x="48" y="182" class="s">synthetic bars dropped</text>
+    <!-- mini candles -->
+    <g class="ink3">
+      <path d="M70 196 V230"/><rect x="63" y="204" width="14" height="18" rx="3" fill="#22C55E"/>
+      <path d="M100 192 V226"/><rect x="93" y="198" width="14" height="20" rx="3" fill="#EF4444"/>
+      <path d="M130 200 V234"/><rect x="123" y="206" width="14" height="16" rx="3" fill="#22C55E"/>
+      <path d="M160 190 V222"/><rect x="153" y="194" width="14" height="20" rx="3" fill="#22C55E"/>
+      <path d="M190 196 V230"/><rect x="183" y="202" width="14" height="18" rx="3" fill="#EF4444"/>
+      <path d="M220 186 V218"/><rect x="213" y="190" width="14" height="18" rx="3" fill="#22C55E"/>
+    </g>
+  </g>
+
+  <!-- B: feature prep -->
+  <g class="bob d1">
+    <rect x="296" y="96" width="220" height="150" rx="18" fill="#1F1B2E"/>
+    <rect x="290" y="90" width="220" height="150" rx="18" fill="#B8F2D0" class="ink"/>
+    <text x="308" y="122" class="t">Feature prep</text>
+    <text x="308" y="146" class="s">close to log returns</text>
+    <text x="308" y="164" class="s">60-bar lookback windows</text>
+    <text x="308" y="182" class="s">scale = std of train part</text>
+    <text x="308" y="200" class="s">(no holdout leakage)</text>
+    <path d="M310 224 q12 -14 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" class="ink3"/>
+  </g>
+
+  <!-- C: multi-layer LSTM -->
+  <g class="bob d2">
+    <rect x="556" y="86" width="380" height="190" rx="18" fill="#1F1B2E"/>
+    <rect x="550" y="80" width="380" height="190" rx="18" fill="#D9C8FF" class="ink"/>
+    <text x="568" y="110" class="t">Multi-layer LSTM (PyTorch)</text>
+
+    <!-- glow halos -->
+    <rect x="562" y="122" width="88" height="62" rx="16" fill="none" stroke="#FFB8D9" stroke-width="9" class="glow"/>
+    <rect x="652" y="122" width="88" height="62" rx="16" fill="none" stroke="#FFB8D9" stroke-width="9" class="glow d1"/>
+    <rect x="742" y="122" width="88" height="62" rx="16" fill="none" stroke="#FFB8D9" stroke-width="9" class="glow d2"/>
+    <rect x="832" y="122" width="88" height="62" rx="16" fill="none" stroke="#FFB8D9" stroke-width="9" class="glow d3"/>
+
+    <!-- cute cells -->
+    <rect x="566" y="126" width="80" height="54" rx="14" fill="#BFE3FF" class="ink3"/>
+    <circle cx="594" cy="142" r="3" fill="#1F1B2E"/><circle cx="618" cy="142" r="3" fill="#1F1B2E"/>
+    <path d="M598 150 q8 6 16 0" fill="none" class="ink3" stroke-width="2"/>
+    <text x="606" y="172" text-anchor="middle" class="s">LSTM 48</text>
+
+    <rect x="656" y="126" width="80" height="54" rx="14" fill="#FFE08A" class="ink3"/>
+    <circle cx="684" cy="142" r="3" fill="#1F1B2E"/><circle cx="708" cy="142" r="3" fill="#1F1B2E"/>
+    <path d="M688 150 q8 6 16 0" fill="none" class="ink3" stroke-width="2"/>
+    <text x="696" y="172" text-anchor="middle" class="s">Dropout .2</text>
+
+    <rect x="746" y="126" width="80" height="54" rx="14" fill="#B8F2D0" class="ink3"/>
+    <circle cx="774" cy="142" r="3" fill="#1F1B2E"/><circle cx="798" cy="142" r="3" fill="#1F1B2E"/>
+    <path d="M778 150 q8 6 16 0" fill="none" class="ink3" stroke-width="2"/>
+    <text x="786" y="172" text-anchor="middle" class="s">LSTM 24</text>
+
+    <rect x="836" y="126" width="80" height="54" rx="14" fill="#FFC4A8" class="ink3"/>
+    <circle cx="864" cy="142" r="3" fill="#1F1B2E"/><circle cx="888" cy="142" r="3" fill="#1F1B2E"/>
+    <path d="M868 150 q8 6 16 0" fill="none" class="ink3" stroke-width="2"/>
+    <text x="876" y="172" text-anchor="middle" class="s">Dense 3</text>
+
+    <!-- pinball loss pill -->
+    <rect x="566" y="194" width="350" height="28" rx="14" fill="#FFF8E7" class="ink3"/>
+    <text x="741" y="213" text-anchor="middle" class="m">pinball loss  q = 0.1 / 0.5 / 0.9</text>
+    <text x="568" y="242" class="s">Adam lr 0.01, up to 80 epochs, early stop 10</text>
+    <text x="568" y="260" class="s">same head for Bi-LSTM and GRU picks</text>
+  </g>
+
+  <!-- F: NumPy fallback -->
+  <g class="bob d3">
+    <rect x="296" y="292" width="374" height="80" rx="18" fill="#1F1B2E"/>
+    <rect x="290" y="286" width="374" height="80" rx="18" fill="#FFB8D9" class="ink" stroke-dasharray="10 8"/>
+    <text x="308" y="314" class="t">NumPy fallback</text>
+    <text x="462" y="314" class="s">empirical quantiles</text>
+    <text x="308" y="336" class="s">torch missing, RENDER=true or under 90 bars</text>
+    <text x="308" y="354" class="s">h-step return percentiles 10 / 50 / 90</text>
+  </g>
+
+  <!-- H: horizons -->
+  <g class="bob d4">
+    <rect x="726" y="401" width="210" height="140" rx="18" fill="#1F1B2E"/>
+    <rect x="720" y="395" width="210" height="140" rx="18" fill="#FFE08A" class="ink"/>
+    <text x="738" y="424" class="t">Horizons</text>
+    <g class="ink3">
+      <rect x="738" y="436" width="40" height="26" rx="13" fill="#FFF8E7"/>
+      <rect x="784" y="436" width="40" height="26" rx="13" fill="#B8F2D0"/>
+      <rect x="830" y="436" width="40" height="26" rx="13" fill="#FFF8E7"/>
+      <rect x="876" y="436" width="42" height="26" rx="13" fill="#FFF8E7"/>
+    </g>
+    <text x="758" y="454" text-anchor="middle" class="m">3D</text>
+    <text x="804" y="454" text-anchor="middle" class="m">7D</text>
+    <text x="850" y="454" text-anchor="middle" class="m">14D</text>
+    <text x="897" y="454" text-anchor="middle" class="m">30D</text>
+    <text x="738" y="484" class="s">p50 rolled forward</text>
+    <text x="738" y="502" class="s">business days only</text>
+    <text x="738" y="520" class="s">API clamps 1 to 90</text>
+  </g>
+
+  <!-- fan chart -->
+  <g class="bob d5">
+    <rect x="476" y="401" width="220" height="140" rx="18" fill="#1F1B2E"/>
+    <rect x="470" y="395" width="220" height="140" rx="18" fill="#BFE3FF" class="ink"/>
+    <text x="488" y="424" class="t">Fan chart</text>
+    <path d="M492 440 V520 H664" fill="none" class="ink3"/>
+    <!-- history -->
+    <path d="M496 498 L512 490 L526 494 L540 482 L556 486 L572 476" fill="none" class="ink3"/>
+    <!-- band -->
+    <path d="M572 476 L640 446 L640 506 Z" fill="#D9C8FF" class="band"/>
+    <path d="M572 476 L640 446" fill="none" stroke="#22C55E" stroke-width="3" stroke-linecap="round" pathLength="100" class="edge"/>
+    <path d="M572 476 L640 506" fill="none" stroke="#EF4444" stroke-width="3" stroke-linecap="round" pathLength="100" class="edge"/>
+    <path d="M572 476 L640 472" fill="none" stroke="#1F1B2E" stroke-width="3" stroke-linecap="round" pathLength="100" class="mid"/>
+    <text x="644" y="450" class="s">p90</text>
+    <text x="644" y="477" class="s">p50</text>
+    <text x="644" y="510" class="s">p10</text>
+  </g>
+
+  <!-- backtest scorecard -->
+  <g class="bob d6">
+    <rect x="251" y="401" width="195" height="140" rx="18" fill="#1F1B2E"/>
+    <rect x="245" y="395" width="195" height="140" rx="18" fill="#B8F2D0" class="ink"/>
+    <text x="261" y="424" class="t">Backtest card</text>
+    <text x="261" y="442" class="s">walk-forward, tail 20%</text>
+    <text x="261" y="462" class="s">* Sharpe (x sqrt 252)</text>
+    <text x="261" y="479" class="s">* win/loss ratio</text>
+    <text x="261" y="496" class="s">* max drawdown %</text>
+    <text x="261" y="513" class="s">* directional hit %</text>
+    <text x="261" y="530" class="s">* MAE vs naive last value</text>
+  </g>
+
+  <!-- UI + CSV -->
+  <g class="bob">
+    <rect x="36" y="401" width="185" height="140" rx="18" fill="#1F1B2E"/>
+    <rect x="30" y="395" width="185" height="140" rx="18" fill="#FFC4A8" class="ink"/>
+    <text x="46" y="424" class="t">UI + CSV</text>
+    <text x="46" y="446" class="s">/v1/estimates/{sym}</text>
+    <text x="46" y="464" class="s">.../{sym}/backtest</text>
+    <text x="46" y="482" class="s">predictions.html</text>
+    <rect x="46" y="494" width="104" height="28" rx="14" fill="#FFE08A" class="ink3"/>
+    <text x="98" y="513" text-anchor="middle" class="m">Export CSV</text>
+  </g>
+
+  <!-- packets -->
+  <circle r="7" fill="#22C55E" stroke="#1F1B2E" stroke-width="2.5">
+    <animateMotion dur="5s" repeatCount="indefinite" path="M140 165 H825 V465 H120"/>
+  </circle>
+  <circle r="6" fill="#FFB8D9" stroke="#1F1B2E" stroke-width="2.5">
+    <animateMotion dur="4.5s" repeatCount="indefinite" path="M400 200 V326 H760 V465 H600"/>
+  </circle>
+</svg>

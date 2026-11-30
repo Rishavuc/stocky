@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 500" width="960" height="500" role="img" aria-labelledby="ttl dsc">
+<title id="ttl">StockVista deploy pipeline</title>
+<desc id="dsc">Code pushed to GitHub is redeployed by hand to Vercel (static frontend) and Render (FastAPI with PostgreSQL). A GitHub Actions cron pings /health every 10 minutes. backup_postgres.sh and smoke_test.py are side tools.</desc>
+<defs>
+<style>
+  text { font-family: 'Comic Sans MS','Chalkboard SE','Comic Neue','Marker Felt',ui-rounded,system-ui,sans-serif; fill: #1F1B2E; }
+  .t { font-size: 20px; font-weight: 700; }
+  .s { font-size: 13px; }
+  .l { font-size: 13px; }
+  .tag { font-size: 13px; font-weight: 700; }
+  .h { font-size: 15px; font-weight: 700; }
+  .ink { stroke: #1F1B2E; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+  .bob { animation: bob 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .d1 { animation-delay: .4s; } .d2 { animation-delay: .8s; } .d3 { animation-delay: 1.2s; }
+  .d4 { animation-delay: 1.6s; } .d5 { animation-delay: 2s; } .d6 { animation-delay: 2.4s; }
+  .flow { fill: none; stroke: #1F1B2E; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 8 8; animation: march 1s linear infinite; }
+  .flow.slow { animation-duration: 2s; }
+  .wiggle { animation: wiggle 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  @keyframes march { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
+  @keyframes wiggle { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+
+  .drift { animation: drift 12s ease-in-out infinite; }
+  .drift2 { animation: drift 15s ease-in-out infinite reverse; }
+  .flame { animation: flame 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: top center; }
+  @keyframes drift { 0%,100% { transform: translateX(0); } 50% { transform: translateX(24px); } }
+  @keyframes flame { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.35); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#1F1B2E" stroke="#1F1B2E" stroke-width="1.5" stroke-linejoin="round"/></marker>
+<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#1F1B2E" opacity="0.08"/></pattern>
+</defs>
+<rect x="4" y="4" width="952" height="492" rx="28" fill="#FFF8E7" stroke="#1F1B2E" stroke-width="4"/>
+<rect x="4" y="4" width="952" height="492" rx="28" fill="url(#dots)"/>
+<g class="drift"><g transform="translate(60 28) scale(0.9)"><path d="M10 40 C -6 40, -6 18, 12 18 C 14 4, 36 0, 44 12 C 52 2, 74 6, 72 22 C 88 22, 88 40, 72 40 Z" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="3" stroke-linejoin="round" opacity="0.9"/></g></g>
+<g class="drift2"><g transform="translate(780 22) scale(0.8)"><path d="M10 40 C -6 40, -6 18, 12 18 C 14 4, 36 0, 44 12 C 52 2, 74 6, 72 22 C 88 22, 88 40, 72 40 Z" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="3" stroke-linejoin="round" opacity="0.9"/></g></g>
+<g class="drift"><g transform="translate(70 400) scale(0.7)"><path d="M10 40 C -6 40, -6 18, 12 18 C 14 4, 36 0, 44 12 C 52 2, 74 6, 72 22 C 88 22, 88 40, 72 40 Z" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="3" stroke-linejoin="round" opacity="0.9"/></g></g>
+<g transform="rotate(-2 480 38)"><g class="wiggle">
+<rect x="315.0" y="21" width="340" height="44" rx="6" fill="#1F1B2E"/>
+<rect x="310.0" y="16" width="340" height="44" rx="6" fill="#FFE08A" class="ink"/>
+<text x="480" y="45" text-anchor="middle" class="t" style="font-size:22px">Ship it: deploy pipeline</text>
+</g></g>
+<path id="a1" d="M176 230 L 214 230" class="flow" marker-end="url(#arr)"/>
+<path id="a2" d="M380 210 C 410 190, 420 160, 444 156" class="flow" marker-end="url(#arr)"/>
+<path id="a3" d="M380 250 C 410 270, 420 300, 444 304" class="flow" marker-end="url(#arr)"/>
+<path id="a4" d="M682 150 L 744 150" class="flow" marker-end="url(#arr)"/>
+<path id="a5" d="M686 320 L 744 320" class="flow" marker-end="url(#arr)"/>
+<path id="a6" d="M840 200 C 840 236, 760 250, 688 270" class="flow slow" marker-end="url(#arr)"/>
+<path id="a7" d="M412 400 C 428 390, 432 378, 444 372" class="flow slow" marker-end="url(#arr)"/>
+<path id="a8" d="M846 412 L 846 368" class="flow slow" marker-end="url(#arr)"/>
+<path id="a9" d="M560 428 L 560 414" class="flow slow" marker-end="url(#arr)"/>
+<rect x="172.0" y="199" width="48.0" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="196" y="214" text-anchor="middle" class="tag">push</text>
+<rect x="365.0" y="137" width="78.0" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="404" y="152" text-anchor="middle" class="tag">redeploy</text>
+<rect x="359.0" y="283" width="78.0" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="398" y="298" text-anchor="middle" class="tag">redeploy</text>
+<rect x="682.0" y="121" width="62.0" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="713" y="136" text-anchor="middle" class="tag">serves</text>
+<rect x="694.0" y="293" width="42.0" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="715" y="308" text-anchor="middle" class="tag">SQL</text>
+<rect x="757.0" y="217" width="86.0" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="800" y="232" text-anchor="middle" class="tag">API + wss</text>
+<rect x="409.0" y="405" width="46.0" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="432" y="420" text-anchor="middle" class="tag">ping</text>
+<g class="bob d1">
+<rect x="30" y="196" width="152" height="80" rx="18" fill="#1F1B2E"/>
+<rect x="24" y="190" width="152" height="80" rx="18" fill="#FFE08A" class="ink"/>
+<text x="38" y="223" style="font-size:22px">💻</text>
+<text x="70" y="220" class="t" style="font-size:18px">git push</text>
+<text x="70" y="238" class="s">your laptop</text>
+</g>
+<g class="bob d2">
+<rect x="222" y="196" width="164" height="80" rx="18" fill="#1F1B2E"/>
+<rect x="216" y="190" width="164" height="80" rx="18" fill="#D9C8FF" class="ink"/>
+<text x="230" y="223" style="font-size:22px">🐙</text>
+<text x="262" y="220" class="t" style="font-size:18px">GitHub</text>
+<text x="262" y="238" class="s">main branch</text>
+</g>
+<g class="bob d3">
+<rect x="452" y="96" width="236" height="124" rx="18" fill="#1F1B2E"/>
+<rect x="446" y="90" width="236" height="124" rx="18" fill="#B8F2D0" class="ink"/>
+<text x="460" y="123" style="font-size:22px">▲</text>
+<text x="492" y="120" class="t" style="font-size:18px">Vercel</text>
+<text x="492" y="138" class="s">static frontend</text>
+<text x="462" y="162" class="l">rewrite /estimates.html</text>
+<text x="462" y="181" class="l">to /predictions.html</text>
+</g>
+<g class="bob d4">
+<rect x="452" y="250" width="236" height="162" rx="18" fill="#1F1B2E"/>
+<rect x="446" y="244" width="236" height="162" rx="18" fill="#FFC4A8" class="ink"/>
+<text x="460" y="274" class="t" style="font-size:18px">Render</text>
+<text x="460" y="292" class="s">stockvista-api</text>
+<text x="462" y="316" class="l">pip install -r requirements</text>
+<text x="462" y="335" class="l">uvicorn app.main:app</text>
+<text x="462" y="354" class="l">health check /health</text>
+<text x="462" y="373" class="l">free, oregon, py 3.12</text>
+</g>
+<g class="bob d2" transform="translate(640 252)"><path d="M14 0 C 24 8, 26 24, 22 36 L 6 36 C 2 24, 4 8, 14 0 Z" fill="#FFFFFF" class="ink" stroke-width="2.5"/><circle cx="14" cy="17" r="4.5" fill="#BFE3FF" stroke="#1F1B2E" stroke-width="2"/><path d="M6 28 L -2 38 L 6 36 Z M22 28 L 30 38 L 22 36 Z" fill="#EF4444" stroke="#1F1B2E" stroke-width="2" stroke-linejoin="round"/><path class="flame" d="M8 38 L 14 50 L 20 38 Z" fill="#FFE08A" stroke="#1F1B2E" stroke-width="2" stroke-linejoin="round"/></g>
+<g class="bob d5">
+<rect x="752" y="110" width="186" height="96" rx="18" fill="#1F1B2E"/>
+<rect x="746" y="104" width="186" height="96" rx="18" fill="#FFB8D9" class="ink"/>
+<text x="760" y="137" style="font-size:22px">🖥</text>
+<text x="792" y="134" class="t" style="font-size:18px">Browser</text>
+<text x="792" y="152" class="s">config.js</text>
+<text x="762" y="176" class="l">SV_BACKEND_URL</text>
+</g>
+<g class="bob d6">
+<rect x="752" y="282" width="186" height="92" rx="18" fill="#1F1B2E"/>
+<rect x="746" y="276" width="186" height="92" rx="18" fill="#BFE3FF" class="ink"/>
+<text x="760" y="309" style="font-size:22px">🐘</text>
+<text x="792" y="306" class="t" style="font-size:18px">PostgreSQL</text>
+<text x="792" y="324" class="s">DATABASE_URL</text>
+<text x="762" y="348" class="l">free until 2026-12-29</text>
+</g>
+<g class="bob d3">
+<rect x="222" y="324" width="196" height="112" rx="18" fill="#1F1B2E"/>
+<rect x="216" y="318" width="196" height="112" rx="18" fill="#FFE08A" class="ink"/>
+<text x="230" y="351" style="font-size:22px">⏰</text>
+<text x="262" y="348" class="t" style="font-size:18px">keep-alive</text>
+<text x="262" y="366" class="s">cron */10 * * * *</text>
+<text x="232" y="390" class="l">curl /health, 5 retries</text>
+<text x="232" y="409" class="l">fails if not 200</text>
+</g>
+<text x="314" y="452" text-anchor="middle" class="s">GitHub Actions, every 10 min</text>
+<g class="bob d5">
+<rect x="452" y="434" width="236" height="56" rx="18" fill="#1F1B2E"/>
+<rect x="446" y="428" width="236" height="56" rx="18" fill="#D9C8FF" class="ink"/>
+<text x="460" y="461" style="font-size:22px">🧪</text>
+<text x="492" y="458" class="t" style="font-size:15px">smoke_test.py</text>
+<text x="492" y="476" class="s">2 test users, isolation</text>
+</g>
+<g class="bob d1">
+<rect x="744" y="418" width="194" height="62" rx="18" fill="#1F1B2E"/>
+<rect x="738" y="412" width="194" height="62" rx="18" fill="#B8F2D0" class="ink"/>
+<text x="752" y="445" style="font-size:22px">💾</text>
+<text x="784" y="442" class="t" style="font-size:14px">backup_postgres.sh</text>
+<text x="784" y="460" class="s">pg_dump to backups/</text>
+</g>
+<circle r="6" fill="#22C55E" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="3s" begin="-0s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#a1"/></animateMotion></circle>
+<circle r="6" fill="#B8F2D0" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="3.6s" begin="-0.4s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#a2"/></animateMotion></circle>
+<circle r="6" fill="#FFC4A8" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="3.6s" begin="-1.2s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#a3"/></animateMotion></circle>
+<circle r="6" fill="#FFB8D9" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="3s" begin="-0.8s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#a4"/></animateMotion></circle>
+<circle r="6" fill="#BFE3FF" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="3s" begin="-1.6s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#a5"/></animateMotion></circle>
+<circle r="6" fill="#22C55E" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="4s" begin="-0.5s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#a6"/></animateMotion></circle>
+<circle r="7" fill="#FFE08A" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="4s" begin="-2s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#a7"/></animateMotion></circle>
+</svg>
