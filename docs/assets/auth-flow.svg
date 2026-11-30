@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-labelledby="title desc">
+  <title id="title">StockVista auth and audit flow</title>
+  <desc id="desc">Register or login hashes the password with PBKDF2-HMAC-SHA256, 100,000 iterations and a per-user salt, compared in constant time. Optional Google sign-in verifies a Google ID token instead. Both issue a signed JWT session token. Authenticated API calls send it as a Bearer token, and activity_logger writes user_activities rows with secret keys stripped.</desc>
+  <defs>
+    <style>
+      text{font-family:'Comic Sans MS','Chalkboard SE','Comic Neue','Marker Felt',ui-rounded,system-ui,sans-serif;fill:#1F1B2E}
+      .t{font-size:20px;font-weight:700}
+      .tt{font-size:22px;font-weight:700}
+      .s{font-size:13px}
+      .m{font-size:14px;font-weight:700}
+      .ink{stroke:#1F1B2E;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+      .ink3{stroke:#1F1B2E;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+      .bob{animation:bob 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+      .d1{animation-delay:.4s}.d2{animation-delay:.8s}.d3{animation-delay:1.2s}.d4{animation-delay:1.6s}.d5{animation-delay:2s}
+      @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+      .flow{fill:none;stroke:#1F1B2E;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:8 8;animation:march 1s linear infinite}
+      @keyframes march{to{stroke-dashoffset:-16}}
+      .tape{animation:wiggle 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+      @keyframes wiggle{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
+      .shackle{animation:lock 3.6s ease-in-out infinite}
+      @keyframes lock{0%,30%{transform:translateY(-6px)}45%,100%{transform:translateY(0)}}
+      .key{animation:turn 3s ease-in-out infinite;transform-box:fill-box;transform-origin:left center}
+      @keyframes turn{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+      @media (prefers-reduced-motion: reduce){*{animation:none !important}}
+    </style>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.2" fill="#1F1B2E" opacity="0.08"/>
+    </pattern>
+    <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1F1B2E"/>
+    </marker>
+  </defs>
+
+  <rect x="2" y="2" width="956" height="466" rx="28" fill="#FFF8E7" stroke="#1F1B2E" stroke-width="4"/>
+  <rect x="2" y="2" width="956" height="466" rx="28" fill="url(#dots)"/>
+
+  <g transform="rotate(-2 480 40)">
+    <g class="tape">
+      <rect x="306" y="16" width="348" height="46" rx="8" fill="#FFE08A" class="ink3"/>
+      <text x="480" y="46" text-anchor="middle" class="tt">Auth and audit flow</text>
+    </g>
+  </g>
+
+  <!-- arrows -->
+  <path class="flow" d="M260 128 H294" marker-end="url(#ah)"/>
+  <path class="flow" d="M600 145 H634" marker-end="url(#ah)"/>
+  <path class="flow" d="M260 248 H634" marker-end="url(#ah)"/>
+  <path class="flow" d="M785 275 V314" marker-end="url(#ah)"/>
+  <path class="flow" d="M640 385 H606" marker-end="url(#ah)"/>
+  <path class="flow" d="M330 385 H296" marker-end="url(#ah)"/>
+  <text x="290" y="238" class="s">verified Google email, password hash skipped</text>
+  <text x="796" y="300" class="s">Bearer token</text>
+
+  <!-- email + password -->
+  <g class="bob">
+    <rect x="36" y="86" width="224" height="90" rx="18" fill="#1F1B2E"/>
+    <rect x="30" y="80" width="224" height="90" rx="18" fill="#BFE3FF" class="ink"/>
+    <text x="46" y="108" class="t">Email + password</text>
+    <text x="46" y="132" class="s">POST /v1/auth/register</text>
+    <text x="46" y="150" class="s">POST /v1/auth/login</text>
+  </g>
+
+  <!-- google -->
+  <g class="bob d1">
+    <rect x="36" y="196" width="224" height="88" rx="18" fill="#1F1B2E"/>
+    <rect x="30" y="190" width="224" height="88" rx="18" fill="#FFE08A" class="ink" stroke-dasharray="10 8"/>
+    <text x="46" y="216" class="t">Google sign-in</text>
+    <text x="46" y="238" class="s">POST /v1/auth/google</text>
+    <text x="46" y="255" class="s">verify_oauth2_token</text>
+    <text x="46" y="271" class="s">only if client id is set</text>
+  </g>
+
+  <!-- PBKDF2 + padlock -->
+  <g class="bob d2">
+    <rect x="306" y="86" width="294" height="130" rx="18" fill="#1F1B2E"/>
+    <rect x="300" y="80" width="294" height="130" rx="18" fill="#D9C8FF" class="ink"/>
+    <text x="316" y="108" class="t">PBKDF2-HMAC-SHA256</text>
+    <text x="316" y="132" class="m">100,000 iterations</text>
+    <text x="316" y="152" class="s">per-user salt: token_hex(16)</text>
+    <text x="316" y="172" class="s">constant-time compare:</text>
+    <text x="316" y="190" class="s">secrets.compare_digest</text>
+    <!-- padlock -->
+    <g class="shackle">
+      <path d="M535 158 V146 a14 14 0 0 1 28 0 V158" fill="none" class="ink"/>
+    </g>
+    <rect x="526" y="156" width="46" height="38" rx="8" fill="#FFC4A8" class="ink3"/>
+    <circle cx="549" cy="172" r="4" fill="#1F1B2E"/>
+    <path d="M549 175 V184" class="ink3"/>
+  </g>
+
+  <!-- JWT + key -->
+  <g class="bob d3">
+    <rect x="646" y="86" width="284" height="189" rx="18" fill="#1F1B2E"/>
+    <rect x="640" y="80" width="284" height="189" rx="18" fill="#B8F2D0" class="ink"/>
+    <text x="656" y="108" class="t">JWT session</text>
+    <text x="656" y="132" class="s">HS256 default, HMAC only</text>
+    <text x="656" y="150" class="s">(HS384 / HS512 allowed)</text>
+    <text x="656" y="170" class="s">claims: sub, iat, exp,</text>
+    <text x="656" y="188" class="s">typ = "session"</text>
+    <text x="656" y="208" class="s">expires after 1440 min</text>
+    <text x="656" y="228" class="s">production refuses a</text>
+    <text x="656" y="246" class="s">weak or default secret</text>
+    <!-- key -->
+    <g class="key">
+      <circle cx="850" cy="113" r="13" fill="#FFE08A" class="ink3"/>
+      <circle cx="850" cy="113" r="4" fill="#FFF8E7" class="ink3" stroke-width="2"/>
+      <path d="M863 113 H905 M893 113 V124 M903 113 V121" fill="none" class="ink3"/>
+    </g>
+  </g>
+
+  <!-- authenticated calls -->
+  <g class="bob d4">
+    <rect x="646" y="326" width="284" height="120" rx="18" fill="#1F1B2E"/>
+    <rect x="640" y="320" width="284" height="120" rx="18" fill="#FFC4A8" class="ink"/>
+    <text x="656" y="348" class="t">Authenticated calls</text>
+    <text x="656" y="370" class="s">current_user_id checks</text>
+    <text x="656" y="388" class="s">signature, exp, user exists</text>
+    <text x="656" y="406" class="s">else 401 Please sign in</text>
+    <text x="656" y="426" class="s">e.g. /v1/paper/orders</text>
+  </g>
+
+  <!-- activity logger -->
+  <g class="bob d5">
+    <rect x="336" y="326" width="270" height="120" rx="18" fill="#1F1B2E"/>
+    <rect x="330" y="320" width="270" height="120" rx="18" fill="#FFB8D9" class="ink"/>
+    <text x="346" y="348" class="t">activity_logger</text>
+    <text x="346" y="370" class="s">record_activity + sanitize_details</text>
+    <text x="346" y="388" class="s">drops keys with password, token,</text>
+    <text x="346" y="406" class="s">secret, authorization, api_key</text>
+    <text x="346" y="426" class="s">also login, register, logout</text>
+  </g>
+
+  <!-- user_activities table -->
+  <g class="bob">
+    <rect x="36" y="326" width="260" height="120" rx="18" fill="#1F1B2E"/>
+    <rect x="30" y="320" width="260" height="120" rx="18" fill="#FFE08A" class="ink"/>
+    <text x="46" y="348" class="t">user_activities</text>
+    <text x="46" y="370" class="s">event, path, status, ip</text>
+    <text x="46" y="388" class="s">user agent, details JSON</text>
+    <text x="46" y="406" class="s">max 5000 rows per user</text>
+    <text x="46" y="426" class="s">read via /v1/auth/activity</text>
+    <!-- db cylinder -->
+    <path d="M232 340 V372 a20 7 0 0 0 40 0 V340" fill="#BFE3FF" class="ink3"/>
+    <ellipse cx="252" cy="340" rx="20" ry="7" fill="#BFE3FF" class="ink3"/>
+    <path d="M232 356 a20 7 0 0 0 40 0" fill="none" class="ink3"/>
+  </g>
+
+  <!-- packets -->
+  <circle r="7" fill="#D9C8FF" stroke="#1F1B2E" stroke-width="2.5">
+    <animateMotion dur="3.5s" repeatCount="indefinite" path="M145 128 H785"/>
+  </circle>
+  <circle r="7" fill="#FFE08A" stroke="#1F1B2E" stroke-width="2.5">
+    <animateMotion dur="3.5s" repeatCount="indefinite" path="M145 248 H785"/>
+  </circle>
+  <circle r="7" fill="#22C55E" stroke="#1F1B2E" stroke-width="2.5">
+    <animateMotion dur="4.5s" repeatCount="indefinite" path="M785 180 V385 H160"/>
+  </circle>
+</svg>
