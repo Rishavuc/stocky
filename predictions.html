@@ -228,7 +228,7 @@
                             <div class="dash-card__title">Day-by-Day Forecast</div>
                         </div>
                         <table class="prediction-table">
-                            <thead><tr><th>Date</th><th>Estimated (₹)</th><th>Change</th><th>Confidence</th></tr></thead>
+                            <thead><tr><th>Date</th><th>Estimated (₹)</th><th>Change</th><th>Range (q10 to q90)</th></tr></thead>
                             <tbody id="forecastTable">
                                 <!-- Filled by JS -->
                             </tbody>
@@ -238,11 +238,6 @@
                     <div class="dash-card fade-in stagger-4">
                         <div class="dash-card__header">
                             <div class="dash-card__title">Model Performance</div>
-                        </div>
-                        <div class="confidence-meter" style="margin-bottom: 20px;">
-                            <span class="confidence-meter__label">Overall Confidence</span>
-                            <div class="confidence-meter__bar"><div class="confidence-meter__fill" style="width: 0%;"></div></div>
-                            <span class="confidence-meter__value">—</span>
                         </div>
                         <div class="model-info-grid">
                             <div class="model-info-item">
@@ -270,7 +265,6 @@
                                 <div class="model-info-item__value">—</div>
                             </div>
                         </div>
-                        <div class="chart-area" style="height: 140px; margin-top: 20px;"><canvas id="accuracyChart"></canvas></div>
                     </div>
                 </div>
             </div>
@@ -315,40 +309,6 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
         return { ctx, w, h };
-    }
-
-    function drawScoreGauge(score) {
-        const setup = canvasSetup('accuracyChart');
-        if (!setup) return;
-        const { ctx, w, h } = setup;
-        const numericScore = Number(score);
-        if (!Number.isFinite(numericScore)) {
-            ctx.fillStyle = '#c4b5fd';
-            ctx.font = '700 13px Manrope, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('Confidence not validated', w / 2, h / 2);
-            return;
-        }
-        const pct = Math.max(0, Math.min(100, numericScore));
-        const y = h / 2 - 16;
-        const barW = w - 130;
-        ctx.fillStyle = 'rgba(255,255,255,0.06)';
-        ctx.fillRect(65, y, barW, 32);
-        const gradient = ctx.createLinearGradient(65, 0, 65 + barW, 0);
-        gradient.addColorStop(0, 'rgba(167,139,250,0.35)');
-        gradient.addColorStop(1, '#a78bfa');
-        ctx.fillStyle = gradient;
-        ctx.fillRect(65, y, barW * (pct / 100), 32);
-        ctx.fillStyle = '#64748b';
-        ctx.font = '11px Manrope, sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText('0%', 58, y + 21);
-        ctx.textAlign = 'left';
-        ctx.fillText('100%', 72 + barW, y + 21);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#c4b5fd';
-        ctx.font = '700 13px Manrope, sans-serif';
-        ctx.fillText(`${pct.toFixed(0)}% model confidence`, w / 2, y + 22);
     }
 
     function updateLivePrice(price, source) {
@@ -592,20 +552,18 @@
                 || (latestCandlesData && latestCandlesData.length > 0
                     ? latestCandlesData[latestCandlesData.length - 1].close
                     : pts[0].predicted);
-            const baseConfidence = Number(latestPredictionData?.confidence_score);
 
-            tbody.innerHTML = pts.map((p, idx) => {
-                const confidence = Number.isFinite(baseConfidence)
-                    ? Math.max(0, Math.min(100, Math.round(baseConfidence - idx * 1.5)))
-                    : null;
+            tbody.innerHTML = pts.map((p) => {
                 const pct = (((p.predicted - baseClose) / baseClose) * 100);
-                const confidenceWidth = confidence == null ? '0%' : `${confidence}%`;
-                const confidenceLabel = confidence == null ? '—' : `${confidence}%`;
+                const fmt = v => Number.isFinite(Number(v))
+                    ? `${prefix}${Number(v).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`
+                    : '—';
+                const rangeLabel = `${fmt(p.lower_band)} to ${fmt(p.upper_band)}`;
                 return `<tr>
                     <td>${p.day} <span class="predicted-tag">${currentModel.toUpperCase()}</span></td>
                     <td style="font-family:var(--ff-mono); font-weight:600;">${prefix}${p.predicted.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                     <td class="${pct >= 0 ? 'positive' : 'negative'}" style="font-family:var(--ff-mono); font-weight:600;">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</td>
-                    <td><div style="display:flex;align-items:center;gap:8px;"><div class="progress-bar" style="flex:1;"><div class="progress-bar__fill progress-bar__fill--green" style="width:${confidenceWidth}"></div></div><span style="font-family:var(--ff-mono);font-size:12px;font-weight:600;">${confidenceLabel}</span></div></td>
+                    <td style="font-family:var(--ff-mono);font-size:12px;color:var(--c-text-secondary);">${rangeLabel}</td>
                 </tr>`;
             }).join('');
         } else {
@@ -627,14 +585,6 @@
             items[4].textContent = metrics?.features || dash; // Features
             items[5].textContent = metrics?.epochs_trained ?? dash; // Epochs
         }
-        const meterFill = document.querySelector('.confidence-meter__fill');
-        const meterValue = document.querySelector('.confidence-meter__value');
-        const rawScore = latestPredictionData?.confidence_score;
-        const score = Number(rawScore);
-        const hasScore = Number.isFinite(score);
-        if (meterFill) meterFill.style.width = hasScore ? `${Math.round(score)}%` : '0%';
-        if (meterValue) meterValue.textContent = hasScore ? `${Math.round(score)}%` : 'Not validated';
-        drawScoreGauge(hasScore ? Math.round(score) : null);
     }
 
     // Export CSV
@@ -645,7 +595,7 @@
             ['Forecast Horizon', `${currentHorizon} Days`],
             ['Generated At', new Date().toISOString()],
             [],
-            ['Date / Step', 'Estimated Price', 'Confidence Band Low (q10)', 'Confidence Band High (q90)', 'Expected Change (%)']
+            ['Date / Step', 'Estimated Price', 'Expected Change (%)', 'Range (q10 to q90)']
         ];
 
         const tbody = document.getElementById('forecastTable');

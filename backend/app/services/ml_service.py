@@ -258,7 +258,6 @@ class LSTMPredictionEngine:
 
         target_price = points[-1].predicted
         expected_return = round(((target_price - current_price) / current_price) * 100, 2) if current_price else 0.0
-        confidence = None
 
         if model_used == "lstm":
             metrics["framework"] = f"PyTorch {self._architectures[model]['model_type'].replace('Multi-layer ', '').replace(' Neural Network', '')}"
@@ -266,9 +265,8 @@ class LSTMPredictionEngine:
         else:
             metrics["framework"] = "NumPy empirical quantiles"
             metrics["model"] = "empirical"
-        # No calibrated probability model is implemented. Do not present a
-        # fabricated confidence percentage; expose the validation metrics only.
-        metrics["probability_confidence"] = None
+        # No calibrated probability model is implemented, so the response
+        # carries no confidence field at all; only validation metrics.
         metrics["history_bars"] = int(len(closes))
         metrics["history_years"] = round(max(0, len(closes) - 1) / 252.0, 1)
 
@@ -280,7 +278,6 @@ class LSTMPredictionEngine:
             expected_return_pct=expected_return,
             lower_bound=points[-1].lower_band,
             upper_bound=points[-1].upper_band,
-            confidence_score=confidence,
             accuracy_metrics=metrics,
             forecast_points=points,
             predictions=points,
@@ -611,14 +608,6 @@ class LSTMPredictionEngine:
                 "max_drawdown_pct": max_dd,
             },
         }
-
-    def _confidence(self, metrics: Dict[str, Any]) -> Optional[float]:
-        """No calibrated confidence probability is available.
-
-        Validation metrics are reported separately so users can judge the
-        forecast; presenting a derived percentage as confidence is misleading.
-        """
-        return None
 
 
 ml_service = LSTMPredictionEngine()

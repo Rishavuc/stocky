@@ -105,7 +105,6 @@ class PredictionResponse(BaseModel):
     expected_return_pct: float
     lower_bound: float
     upper_bound: float
-    confidence_score: Optional[float] = None
     accuracy_metrics: Dict[str, Any] # mae, rmse, r2, win_rate
     forecast_points: List[PredictionPoint]
     predictions: List[PredictionPoint] = []  # alias of forecast_points for client compatibility
