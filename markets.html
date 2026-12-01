@@ -2399,9 +2399,9 @@
         // ========================================================
         function applyLiveTicks(ticks, type = 'TICK') {
             if (!Array.isArray(ticks) || !ticks.length) return;
-            const verified = ticks.filter(q => q && !q.is_simulated && !q.simulated && q.tick_source !== 'simulated_live');
-            if (!verified.length) return;
-            const bySymbol = new Map(verified.map(q => [q.symbol, q]));
+            const liveQuotes = ticks.filter(q => q && !q.is_synthetic);
+            if (!liveQuotes.length) return;
+            const bySymbol = new Map(liveQuotes.map(q => [q.symbol, q]));
 
             if (stocksCatalogData.length) {
                 stocksCatalogData = stocksCatalogData.map(s => {
@@ -2420,6 +2420,7 @@
                 });
                 updateStocksKPIs();
                 renderStocksTable();
+                renderHeatmap(stocksCatalogData);
             }
 
             if (cryptoCatalogData.length) {

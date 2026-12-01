@@ -482,9 +482,9 @@ class ApiClient {
 
     _volatilityFor(symbol) {
         const s = String(symbol || '').toUpperCase();
-        if (s.endsWith('USDT') || ['BTC', 'ETH', 'SOL', 'DOGE', 'ADA', 'AVAX', 'XRP'].includes(s)) return 0.00055;
-        if (s.includes('NIFTY') || s.includes('SENSEX')) return 0.00018;
-        return 0.00032;
+        if (s.endsWith('USDT') || ['BTC', 'ETH', 'SOL', 'DOGE', 'ADA', 'AVAX', 'XRP'].includes(s)) return 0.0009;
+        if (s.includes('NIFTY') || s.includes('SENSEX')) return 0.00028;
+        return 0.00055;
     }
 
     _normaliseQuote(q) {
@@ -691,10 +691,10 @@ class ApiClient {
                 return;
             }
 
-            const pull = ((anchor - s.current) / anchor) * 0.06;
-            const noise = (Math.random() - 0.5) * 2 * s.volatility;
+            const pull = ((anchor - s.current) / anchor) * 0.04;
+            const noise = (Math.random() - 0.5) * 4 * s.volatility;
             let delta = s.current * (pull + noise);
-            const minTick = anchor >= 1000 ? 0.05 : 0.01;
+            const minTick = anchor >= 1000 ? 0.25 : anchor >= 100 ? 0.08 : 0.03;
             if (Math.abs(delta) < minTick) delta = (delta >= 0 ? 1 : -1) * minTick;
 
             let next = s.current + delta;
