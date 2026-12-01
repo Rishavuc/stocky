@@ -1,0 +1,290 @@
+% =====================================================================
+%  StockVista: Capstone Project Report (End-Semester Evaluation)
+%  Thapar Institute of Engineering and Technology, CSED, CPG No. 339
+%
+%  OVERLEAF: Menu -> Compiler -> XeLaTeX  (needed for Times New Roman)
+%  Local:    tectonic main.tex
+%
+%  Format follows the TIET "Report Format Guidelines":
+%   A4 portrait, margins 1in top/bottom/right and 1.5in left,
+%   Times New Roman, 16pt bold chapter names, 14pt bold headings,
+%   12pt body, 1.5 line spacing, page numbers bottom centre,
+%   10pt table content, 10pt table and figure captions,
+%   references numbered in [ ] and single spaced.
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------- Page geometry ----------
+\usepackage[a4paper,top=1in,bottom=1in,right=1in,left=1.5in,footskip=0.45in]{geometry}
+
+% ---------- Fonts ----------
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}
+  {\setmainfont{Times New Roman}}
+  {\setmainfont{TeX Gyre Termes}} % metric clone of Times, used on Overleaf
+\IfFontExistsTF{Latin Modern Mono}{\setmonofont{Latin Modern Mono}[Scale=0.95]}{}
+
+% ---------- Packages ----------
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{array,booktabs,longtable,multirow,tabularx,makecell}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage{titlesec}
+\usepackage[titles]{tocloft}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{etoolbox}
+\usepackage{fancyhdr}
+\usepackage{pdflscape}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.misc,shapes.multipart,fit,calc,backgrounds,shadows}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{fillbetween}
+\usepackage{pgfgantt}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={StockVista: Capstone Project Report},
+            pdfauthor={CPG No. 339, CSED, TIET},
+            pdfsubject={Capstone Project Report, End-Semester Evaluation}}
+
+% ---------- Line spacing: 1.5 (Word-equivalent) ----------
+\setstretch{1.43}
+
+% ---------- Colours (TIET maroon from the institute logo) ----------
+\definecolor{tiet}{HTML}{9E1B32}
+\definecolor{tietlight}{HTML}{F6E7EA}
+\definecolor{store}{HTML}{1F5FA8}
+\definecolor{storelight}{HTML}{E6EEF8}
+\definecolor{ml}{HTML}{5B3A9E}
+\definecolor{mllight}{HTML}{EEE8F7}
+\definecolor{live}{HTML}{1E7B4A}
+\definecolor{livelight}{HTML}{E5F3EB}
+\definecolor{next}{HTML}{B7791F}
+\definecolor{nextlight}{HTML}{FBF1E1}
+\definecolor{ink}{HTML}{222222}
+\definecolor{rulegrey}{HTML}{8A8A8A}
+
+% ---------- Page style: number at bottom centre on every page ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\fontsize{12}{14}\selectfont\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\fontsize{12}{14}\selectfont\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Headings ----------
+% Chapter names: 16pt bold, upper case, right aligned, thick rule below
+% (matches the TIET specimen). Every chapter starts on a fresh page.
+\titleformat{\chapter}[block]
+  {\filleft\bfseries\fontsize{16}{20}\selectfont}
+  {}{0pt}{}
+  [\vspace{6pt}{\titlerule[2pt]}]
+\titlespacing*{\chapter}{0pt}{0pt}{28pt}
+% Headings: 14pt bold. Sections centred as in the specimen.
+\titleformat{\section}
+  {\centering\bfseries\fontsize{14}{17}\selectfont}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt}{8pt}
+\titleformat{\subsection}
+  {\bfseries\fontsize{14}{17}\selectfont}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{12pt}{6pt}
+\titleformat{\subsubsection}
+  {\bfseries\fontsize{12}{15}\selectfont}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\subsubsection}{0pt}{10pt}{4pt}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+
+% ---------- Captions: 10pt, "TABLE n:" above tables, "FIGURE n:" below figures ----------
+\DeclareCaptionFont{ten}{\fontsize{10}{12}\selectfont}
+\captionsetup{font=ten,labelsep=colon,justification=centering,singlelinecheck=true}
+\captionsetup[table]{position=top,skip=4pt}
+\captionsetup[figure]{position=bottom,skip=6pt}
+\renewcommand{\figurename}{FIGURE}
+\renewcommand{\tablename}{TABLE}
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+\renewcommand{\listalgorithmname}{List of Algorithms}
+\floatname{algorithm}{ALGORITHM}
+
+% ---------- Table content: 10pt, tighter spacing ----------
+\newcommand{\tablefont}{\fontsize{10}{12.5}\selectfont\setstretch{1.1}}
+\AtBeginEnvironment{table}{\tablefont}
+\AtBeginEnvironment{longtable}{\tablefont}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% ---------- Lists ----------
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\setlist[itemize]{leftmargin=1.6em}
+\setlist[enumerate]{leftmargin=1.9em}
+
+% ---------- Paragraphs: justified, no indent, space between ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\sloppy
+
+% ---------- Table of contents / lists (TIET specimen layout) ----------
+\renewcommand{\cfttoctitlefont}{\hfill\bfseries\fontsize{16}{20}\selectfont}
+\renewcommand{\cftaftertoctitle}{\par\vspace{2pt}{\titlerule[2pt]}\vspace{6pt}}
+\renewcommand{\cftloftitlefont}{\hfill\bfseries\fontsize{16}{20}\selectfont}
+\renewcommand{\cftafterloftitle}{\par\vspace{2pt}{\titlerule[2pt]}\vspace{10pt}%
+  \par\noindent{\bfseries Figure No.\hspace{2.6em}Caption\hfill Page No.}}
+\renewcommand{\cftlottitlefont}{\hfill\bfseries\fontsize{16}{20}\selectfont}
+\renewcommand{\cftafterlottitle}{\par\vspace{2pt}{\titlerule[2pt]}\vspace{10pt}%
+  \par\noindent{\bfseries Table No.\hspace{3.0em}Caption\hfill Page No.}}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftbeforeloftitleskip}{0pt}
+\setlength{\cftbeforelottitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{12pt}
+\renewcommand{\cftfigpresnum}{Figure }
+\renewcommand{\cfttabpresnum}{Table }
+\setlength{\cftfignumwidth}{6.6em}
+\setlength{\cfttabnumwidth}{6.6em}
+\setlength{\cftfigindent}{0pt}
+\setlength{\cfttabindent}{0pt}
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftchappresnum}{}
+\renewcommand{\cftchapaftersnum}{ - }
+\setlength{\cftchapnumwidth}{1.6em}
+\setlength{\cftbeforechapskip}{4pt}
+
+% ---------- Diagram styles (TikZ) ----------
+\tikzset{
+  >={Stealth[length=2.4mm]},
+  every node/.style={font=\fontsize{9.5}{11.5}\selectfont},
+  box/.style={draw=ink!70,rounded corners=3pt,fill=white,align=center,minimum height=9mm,inner sep=4pt,line width=0.6pt},
+  core/.style={box,draw=tiet,fill=tietlight},
+  data/.style={box,draw=store,fill=storelight},
+  mlb/.style={box,draw=ml,fill=mllight},
+  okb/.style={box,draw=live,fill=livelight},
+  nextb/.style={box,draw=next,fill=nextlight,dashed},
+  ext/.style={box,draw=ink!60,fill=black!4},
+  db/.style={cylinder,shape border rotate=90,aspect=0.18,draw=store,fill=storelight,align=center,minimum height=12mm,minimum width=20mm,inner sep=3pt,line width=0.6pt},
+  proc/.style={circle,draw=tiet,fill=tietlight,align=center,minimum size=19mm,inner sep=1pt,line width=0.6pt},
+  ent/.style={rectangle,draw=ink!70,fill=black!4,align=center,minimum height=10mm,minimum width=22mm,line width=0.6pt},
+  flow/.style={->,draw=ink!75,line width=0.7pt},
+  dflow/.style={->,draw=ink!75,line width=0.7pt,dashed},
+  lbl/.style={font=\fontsize{8}{9.5}\selectfont,fill=white,inner sep=1.5pt,align=center},
+  grp/.style={draw=rulegrey,dashed,rounded corners=5pt,inner sep=7pt},
+  grplabel/.style={font=\fontsize{8.5}{10}\selectfont\bfseries,text=ink!80},
+}
+
+% Screenshot slot: shows the image if the file exists, else a framed placeholder
+\newcommand{\screenshot}[2]{%
+  \IfFileExists{#1}%
+    {\includegraphics[width=#2,height=0.36\textheight,keepaspectratio]{#1}}%
+    {\fbox{\parbox[c][0.26\textheight][c]{#2}{\centering\fontsize{10}{12}\selectfont
+      Screenshot to be added\\[2pt]\texttt{\detokenize{#1}}}}}}
+
+% Short-hands
+\newcommand{\rs}{Rs~}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+
+\begin{document}
+
+% =====================================================================
+%  COVER PAGE (no page number)
+% =====================================================================
+\begin{titlepage}
+\begin{center}
+\setstretch{1.0}
+\vspace*{0.1in}
+{\bfseries\fontsize{20}{26}\selectfont STOCKVISTA\par}
+\vspace{8pt}
+{\bfseries\fontsize{15}{20}\selectfont AN AI-ASSISTED MARKET INTELLIGENCE AND\\ PAPER-TRADING PLATFORM FOR INDIAN\\ RETAIL INVESTORS\par}
+\vspace{0.38in}
+{\bfseries\fontsize{14}{18}\selectfont Capstone Project Report\par}
+\vspace{6pt}
+{\bfseries\fontsize{14}{18}\selectfont End-Semester Evaluation\par}
+\vspace{0.34in}
+{\bfseries\fontsize{14}{18}\selectfont Submitted by:\par}
+\vspace{8pt}
+{\bfseries\fontsize{12}{20}\selectfont
+(102317074)\enspace HARKIRAT SINGH\\
+(102483052)\enspace RISHAV SINGLA\\
+(102483036)\enspace KHUSHI YADAV\\
+(102483049)\enspace RAGHAV JAIN\\
+(102483012)\enspace ANKIT KUMAR\par}
+\vspace{12pt}
+{\bfseries\fontsize{13}{16}\selectfont BE Fourth Year - BE CoE/CSE\par}
+\vspace{6pt}
+{\bfseries\fontsize{13}{16}\selectfont CPG No: 339\par}
+\vspace{10pt}
+{\fontsize{12}{19}\selectfont Under the Mentorship of\\
+Dr. Ashish Bajaj\\ Assistant Professor\\
+Dr. Ananya Pandey\\ Assistant Professor\par}
+\vspace{12pt}
+\includegraphics[width=2.1in]{figures/tiet_logo.png}\par
+\vspace{8pt}
+{\bfseries\fontsize{12}{15}\selectfont Computer Science and Engineering Department\\
+Thapar Institute of Engineering and Technology, Patiala\\
+December 2026\par}
+\end{center}
+\end{titlepage}
+
+% =====================================================================
+%  FRONT MATTER (roman page numbers)
+% =====================================================================
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\chapter*{ABSTRACT}
+\addcontentsline{toc}{chapter}{ABSTRACT}
+\input{chapters/00_abstract}
+
+\chapter*{DECLARATION}
+\addcontentsline{toc}{chapter}{DECLARATION}
+\input{chapters/00_declaration}
+
+\chapter*{ACKNOWLEDGEMENT}
+\addcontentsline{toc}{chapter}{ACKNOWLEDGEMENT}
+\input{chapters/00_acknowledgement}
+
+{\setstretch{1.12}
+\renewcommand{\contentsname}{TABLE OF CONTENTS}
+\tableofcontents
+\clearpage}
+
+{\setstretch{1.25}
+\renewcommand{\listtablename}{LIST OF TABLES}
+\listoftables
+\addcontentsline{toc}{chapter}{LIST OF TABLES}
+\clearpage}
+
+{\setstretch{1.25}
+\renewcommand{\listfigurename}{LIST OF FIGURES}
+\listoffigures
+\addcontentsline{toc}{chapter}{LIST OF FIGURES}
+\clearpage}
+
+\chapter*{LIST OF ABBREVIATIONS}
+\addcontentsline{toc}{chapter}{LIST OF ABBREVIATIONS}
+\input{chapters/00_abbreviations}
+
+% =====================================================================
+%  MAIN MATTER (arabic page numbers)
+% =====================================================================
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{chapters/01_introduction}
+\input{chapters/02_requirements}
+\input{chapters/03_methodology}
+\input{chapters/04_design}
+\input{chapters/05_implementation}
+\input{chapters/06_conclusions}
+\input{chapters/07_metrics}
+
+% =====================================================================
+%  APPENDICES
+% =====================================================================
+\input{chapters/08_appendices}
+
+\end{document}
