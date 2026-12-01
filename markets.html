@@ -2489,7 +2489,7 @@
             if (!window.apiClient || !window.apiClient.getLiveQuote) return rows;
             return rows.map(s => {
                 const q = window.apiClient.getLiveQuote(s.symbol || s.name);
-                if (!q || q.is_simulated || q.simulated || q.tick_source === 'simulated_live') return s;
+                if (!q || q.is_synthetic) return s;
                 const isInr = s.quote === 'INR' || (s.symbol || '').endsWith('INR');
                 const usdInr = fxRates.USD || 0;
                 return {
@@ -2521,10 +2521,8 @@
                 if (idx && idx.length && activeRegion === 'indian') {
                     regionIndicesData = idx.map(i => {
                         const q = window.apiClient.getLiveQuote(i.name);
-                        const verified = q && !q.is_simulated && !q.simulated && q.tick_source !== 'simulated_live';
-                        return verified
-                            ? { ...i, symbol: i.name, value: q.price, change: q.change, change_pct: q.change_pct, positive: q.change >= 0 }
-                            : { ...i, symbol: i.name };
+                        if (!q || q.is_synthetic) return { ...i, symbol: i.name };
+                        return { ...i, symbol: i.name, value: q.price, change: q.change, change_pct: q.change_pct, positive: q.change >= 0 };
                     });
                     renderIndices(regionIndicesData);
                 }

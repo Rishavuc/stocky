@@ -83,6 +83,41 @@ document.addEventListener('DOMContentLoaded', () => {
                 tickerData.length = 0;
                 renderTrack();
             });
+
+            const tickerSymbolMap = { 'BTCUSDT': 'BTC/USD', 'ETHUSDT': 'ETH/USD', 'USDINR': 'USD/INR' };
+            window.apiClient.onTick((ticks) => {
+                if (!Array.isArray(ticks) || !tickerData.length) return;
+                let changed = false;
+                ticks.forEach(t => {
+                    if (!t || t.is_synthetic) return;
+                    const price = Number(t.price);
+                    if (!Number.isFinite(price) || price <= 0) return;
+                    const mappedName = tickerSymbolMap[t.symbol] || t.symbol;
+                    const item = tickerData.find(x => x.name === mappedName);
+                    if (!item) return;
+                    const pct = Number(t.change_pct);
+                    item.value = (mappedName.includes('USD') && !mappedName.includes('/INR'))
+                        ? '$' + price.toLocaleString('en-IN', { maximumFractionDigits: 2 })
+                        : mappedName === 'USD/INR'
+                            ? price.toFixed(2)
+                            : price.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+                    item.change = formatTickerChange(pct);
+                    item.positive = Number.isFinite(pct) ? pct >= 0 : item.positive;
+                    changed = true;
+                });
+                if (!changed) return;
+                track.querySelectorAll('.ticker-item').forEach(node => {
+                    const name = node.querySelector('.ticker-item__name')?.textContent;
+                    const item = tickerData.find(x => x.name === name);
+                    if (!item) return;
+                    const spans = node.querySelectorAll('span');
+                    if (spans[1]) spans[1].textContent = item.value;
+                    if (spans[2]) {
+                        spans[2].textContent = item.change;
+                        spans[2].className = 'ticker-item__change ' + (item.positive ? 'positive' : 'negative');
+                    }
+                });
+            });
         }
     }
 
@@ -614,8 +649,9 @@ document.addEventListener('DOMContentLoaded', () => {
             window.apiClient.connectWebSocket();
             window.apiClient.onTick((ticks) => {
                 ticks.forEach(t => {
-                    // Never display locally simulated prices as market data.
-                    if (!t || t.is_simulated || t.simulated || t.tick_source === 'simulated_live') return;
+                    // Display verified or clearly-labelled simulated-live ticks anchored to verified quotes.
+                    if (!t) return;
+                    if (t.is_synthetic) return;
                     const price = Number(t.price);
                     if (!Number.isFinite(price)) return;
                     const symbols = {

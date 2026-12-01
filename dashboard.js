@@ -653,7 +653,7 @@ const WatchlistStore = (() => {
         window.apiClient.onTick((ticks) => {
             if (!Array.isArray(ticks)) return;
             ticks.forEach(q => {
-                if (!q || !q.symbol || q.is_simulated || q.simulated || q.tick_source === 'simulated_live') return;
+                if (!q || !q.symbol || q.is_synthetic) return;
                 quoteCache.set(normalize(q.symbol), q);
             });
             emitQuotes();
