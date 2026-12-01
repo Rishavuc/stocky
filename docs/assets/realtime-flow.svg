@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 580" width="960" height="580" role="img" aria-labelledby="ttl dsc">
+<title id="ttl">StockVista live ticks and alerts</title>
+<desc id="dsc">Kite, yfinance and Binance feed market_ingest, which serves snapshots over /ws/stream to the browser. The alert_engine worker polls active rules every 60 seconds and sends Telegram messages.</desc>
+<defs>
+<style>
+  text { font-family: 'Comic Sans MS','Chalkboard SE','Comic Neue','Marker Felt',ui-rounded,system-ui,sans-serif; fill: #1F1B2E; }
+  .t { font-size: 20px; font-weight: 700; }
+  .s { font-size: 13px; }
+  .l { font-size: 13px; }
+  .tag { font-size: 13px; font-weight: 700; }
+  .h { font-size: 15px; font-weight: 700; }
+  .ink { stroke: #1F1B2E; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+  .bob { animation: bob 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .d1 { animation-delay: .4s; } .d2 { animation-delay: .8s; } .d3 { animation-delay: 1.2s; }
+  .d4 { animation-delay: 1.6s; } .d5 { animation-delay: 2s; } .d6 { animation-delay: 2.4s; }
+  .flow { fill: none; stroke: #1F1B2E; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 8 8; animation: march 1s linear infinite; }
+  .flow.slow { animation-duration: 2s; }
+  .wiggle { animation: wiggle 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  @keyframes march { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
+  @keyframes wiggle { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+
+  .spin { animation: spin 8s linear infinite; transform-box: fill-box; transform-origin: center; }
+  .hand { animation: spin 6s linear infinite; transform-box: view-box; transform-origin: 400px 470px; }
+  .marquee { animation: marquee 7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-150px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#1F1B2E" stroke="#1F1B2E" stroke-width="1.5" stroke-linejoin="round"/></marker>
+<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#1F1B2E" opacity="0.08"/></pattern>
+</defs>
+<rect x="4" y="4" width="952" height="572" rx="28" fill="#FFF8E7" stroke="#1F1B2E" stroke-width="4"/>
+<rect x="4" y="4" width="952" height="572" rx="28" fill="url(#dots)"/>
+<g transform="rotate(-2 480 38)"><g class="wiggle">
+<rect x="320.0" y="21" width="330" height="44" rx="6" fill="#1F1B2E"/>
+<rect x="315.0" y="16" width="330" height="44" rx="6" fill="#FFE08A" class="ink"/>
+<text x="480" y="45" text-anchor="middle" class="t" style="font-size:22px">Live ticks and alerts</text>
+</g></g>
+<text x="30" y="92" text-anchor="start" class="h">live market path</text>
+<line x1="30" y1="338" x2="930" y2="338" stroke="#1F1B2E" stroke-width="2" stroke-dasharray="4 8" opacity="0.4"/>
+<text x="30" y="362" text-anchor="start" class="h">alert worker loop: alert_engine.run_alert_worker</text>
+<path id="pk" d="M266 132 C 292 132, 296 160, 318 162" class="flow" marker-end="url(#arr)"/>
+<path id="py" d="M266 206 C 290 206, 296 200, 318 200" class="flow" marker-end="url(#arr)"/>
+<path id="pb" d="M266 280 C 292 280, 296 244, 318 242" class="flow" marker-end="url(#arr)"/>
+<path id="pg" d="M522 200 L 574 200" class="flow" marker-end="url(#arr)"/>
+<path id="pw" d="M762 200 L 792 200" class="flow" marker-end="url(#arr)"/>
+<path id="pq" d="M412 380 C 412 356, 420 330, 420 296" class="flow slow" marker-end="url(#arr)"/>
+<path id="pr" d="M232 418 C 280 418, 300 440, 326 448" class="flow slow" marker-end="url(#arr)"/>
+<path id="pe" d="M326 500 C 300 508, 270 506, 232 494" class="flow slow" marker-end="url(#arr)"/>
+<path id="pt" d="M478 432 C 560 400, 640 400, 722 414" class="flow slow" marker-end="url(#arr)"/>
+<rect x="273.6" y="109" width="36.8" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="292" y="124" text-anchor="middle" class="tag">1st</text>
+<rect x="273.6" y="181" width="36.8" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="292" y="196" text-anchor="middle" class="tag">2nd</text>
+<rect x="263.0" y="277" width="58.0" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="292" y="292" text-anchor="middle" class="tag">crypto</text>
+<rect x="758.0" y="171" width="40.0" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="778" y="186" text-anchor="middle" class="tag">wss</text>
+<rect x="427.0" y="325" width="86.0" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="470" y="340" text-anchor="middle" class="tag">get_quote</text>
+<rect x="250.0" y="417" width="52.0" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="276" y="432" text-anchor="middle" class="tag">rules</text>
+<rect x="246.0" y="507" width="60.0" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="276" y="522" text-anchor="middle" class="tag">events</text>
+<rect x="560.0" y="383" width="80.0" height="21" rx="10" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2"/><text x="600" y="398" text-anchor="middle" class="tag">on cross</text>
+<g class="bob d1">
+<rect x="30" y="110" width="242" height="58" rx="18" fill="#1F1B2E"/>
+<rect x="24" y="104" width="242" height="58" rx="18" fill="#FFC4A8" class="ink"/>
+<text x="38" y="137" style="font-size:22px">🪁</text>
+<text x="70" y="134" class="t" style="font-size:18px">Zerodha Kite</text>
+<text x="70" y="152" class="s">NSE stocks, if token set</text>
+</g>
+<g class="bob d2">
+<rect x="30" y="184" width="242" height="58" rx="18" fill="#1F1B2E"/>
+<rect x="24" y="178" width="242" height="58" rx="18" fill="#B8F2D0" class="ink"/>
+<text x="38" y="211" style="font-size:22px">📈</text>
+<text x="70" y="208" class="t" style="font-size:18px">yfinance</text>
+<text x="70" y="226" class="s">tries .NS, then .BO</text>
+</g>
+<g class="bob d3">
+<rect x="30" y="258" width="242" height="58" rx="18" fill="#1F1B2E"/>
+<rect x="24" y="252" width="242" height="58" rx="18" fill="#FFE08A" class="ink"/>
+<text x="38" y="285" style="font-size:22px">🪙</text>
+<text x="70" y="282" class="t" style="font-size:18px">Binance spot</text>
+<text x="70" y="300" class="s">data-api.binance.vision</text>
+</g>
+<text x="145" y="330" text-anchor="middle" class="s">INR pairs x Frankfurter USD/INR</text>
+<g class="bob d4">
+<rect x="326" y="118" width="202" height="182" rx="18" fill="#1F1B2E"/>
+<rect x="320" y="112" width="202" height="182" rx="18" fill="#D9C8FF" class="ink"/>
+<text x="334" y="145" style="font-size:22px">🧺</text>
+<text x="366" y="142" class="t" style="font-size:17px">market_ingest</text>
+<text x="366" y="160" class="s">get_quote()</text>
+<text x="336" y="184" class="l">Kite 15s cache</text>
+<text x="336" y="203" class="l">yf batch 45s</text>
+<text x="336" y="222" class="l">snapshot 5s</text>
+<text x="336" y="241" class="l">prod: no fake price</text>
+<text x="336" y="260" class="l">dev: synthetic flag</text>
+</g>
+<g class="bob d5">
+<rect x="582" y="146" width="186" height="128" rx="18" fill="#1F1B2E"/>
+<rect x="576" y="140" width="186" height="128" rx="18" fill="#BFE3FF" class="ink"/>
+<text x="590" y="173" style="font-size:22px">🔌</text>
+<text x="622" y="170" class="t" style="font-size:18px">ws_gateway</text>
+<text x="622" y="188" class="s">/ws/stream</text>
+<text x="592" y="212" class="l">INITIAL_SNAPSHOT</text>
+<text x="592" y="231" class="l">TICK every 1.5s</text>
+<text x="592" y="250" class="l">PING gets PONG</text>
+</g>
+<clipPath id="tickclip"><rect x="806" y="206" width="124" height="26" rx="8"/></clipPath>
+<g class="bob d6"><rect x="800" y="118" width="136" height="172" rx="18" fill="#1F1B2E" transform="translate(6 6)"/><rect x="800" y="118" width="136" height="172" rx="18" fill="#FFB8D9" class="ink"/><text x="814" y="150" style="font-size:22px">🖥</text><text x="844" y="148" class="t" style="font-size:18px">Browser</text><text x="814" y="172" class="s">api-client.js</text><rect x="806" y="206" width="124" height="26" rx="8" fill="#FFFFFF" stroke="#1F1B2E" stroke-width="2.5"/><g clip-path="url(#tickclip)"><g class="marquee"><text x="812" y="224" class="tag" style="font-size:12px"><tspan>BTC </tspan><tspan fill="#22C55E">▲</tspan><tspan> RELIANCE </tspan><tspan fill="#EF4444">▼</tspan></text><text x="962" y="224" class="tag" style="font-size:12px"><tspan>BTC </tspan><tspan fill="#22C55E">▲</tspan><tspan> RELIANCE </tspan><tspan fill="#EF4444">▼</tspan></text><text x="1112" y="224" class="tag" style="font-size:12px"><tspan>BTC </tspan><tspan fill="#22C55E">▲</tspan><tspan> RELIANCE </tspan><tspan fill="#EF4444">▼</tspan></text></g></g><text x="814" y="258" class="s">reconnect 5s</text><text x="814" y="277" class="s">sim ticks between</text></g>
+<circle r="6" fill="#22C55E" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="3.4s" begin="-0s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#pk"/></animateMotion></circle>
+<circle r="6" fill="#EF4444" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="3.8s" begin="-0.6s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#py"/></animateMotion></circle>
+<circle r="6" fill="#22C55E" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="3s" begin="-1.1s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#pb"/></animateMotion></circle>
+<circle r="6" fill="#FFE08A" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="3s" begin="-0.3s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#pg"/></animateMotion></circle>
+<circle r="6" fill="#22C55E" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="3s" begin="-0.9s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#pw"/></animateMotion></circle>
+<circle r="6" fill="#EF4444" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="3s" begin="-2.4s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#pw"/></animateMotion></circle>
+<g class="bob d1">
+<rect x="36" y="384" width="200" height="132" rx="18" fill="#1F1B2E"/>
+<rect x="30" y="378" width="200" height="132" rx="18" fill="#B8F2D0" class="ink"/>
+<text x="44" y="411" style="font-size:22px">🗄</text>
+<text x="76" y="408" class="t" style="font-size:18px">PostgreSQL</text>
+<text x="76" y="426" class="s">DATABASE_URL</text>
+<text x="46" y="450" class="l">AlertRule: armed,</text>
+<text x="46" y="469" class="l">last_price, cooldown</text>
+<text x="46" y="488" class="l">AlertEvent history</text>
+</g>
+<path id="orbit" d="M 400 382 A 88 88 0 1 1 399.9 382" fill="none" stroke="#1F1B2E" stroke-width="2.5" stroke-dasharray="6 10" opacity="0.5"/>
+<g class="spin"><polygon points="458.0,476.0 471.2,486.3 468.8,496.4 452.3,499.6 448.1,506.6 452.7,522.7 444.8,529.4 429.6,522.3 422.1,525.5 416.3,541.2 406.0,542.0 397.9,527.4 389.9,525.5 376.0,534.8 367.2,529.4 369.2,512.8 363.9,506.6 347.2,506.0 343.2,496.4 354.6,484.1 354.0,476.0 340.8,465.7 343.2,455.6 359.7,452.4 363.9,445.4 359.3,429.3 367.2,422.6 382.4,429.7 389.9,426.5 395.7,410.8 406.0,410.0 414.1,424.6 422.1,426.5 436.0,417.2 444.8,422.6 442.8,439.2 448.1,445.4 464.8,446.0 468.8,455.6 457.4,467.9" fill="#1F1B2E"/><polygon points="452.0,470.0 465.2,480.3 462.8,490.4 446.3,493.6 442.1,500.6 446.7,516.7 438.8,523.4 423.6,516.3 416.1,519.5 410.3,535.2 400.0,536.0 391.9,521.4 383.9,519.5 370.0,528.8 361.2,523.4 363.2,506.8 357.9,500.6 341.2,500.0 337.2,490.4 348.6,478.1 348.0,470.0 334.8,459.7 337.2,449.6 353.7,446.4 357.9,439.4 353.3,423.3 361.2,416.6 376.4,423.7 383.9,420.5 389.7,404.8 400.0,404.0 408.1,418.6 416.1,420.5 430.0,411.2 438.8,416.6 436.8,433.2 442.1,439.4 458.8,440.0 462.8,449.6 451.4,461.9" fill="#FFC4A8" class="ink"/></g>
+<circle cx="400" cy="470" r="34" fill="#FFFFFF" class="ink"/>
+<line x1="428.0" y1="470.0" x2="432.0" y2="470.0" stroke="#1F1B2E" stroke-width="2" stroke-linecap="round"/><line x1="424.2" y1="484.0" x2="427.7" y2="486.0" stroke="#1F1B2E" stroke-width="2" stroke-linecap="round"/><line x1="414.0" y1="494.2" x2="416.0" y2="497.7" stroke="#1F1B2E" stroke-width="2" stroke-linecap="round"/><line x1="400.0" y1="498.0" x2="400.0" y2="502.0" stroke="#1F1B2E" stroke-width="2" stroke-linecap="round"/><line x1="386.0" y1="494.2" x2="384.0" y2="497.7" stroke="#1F1B2E" stroke-width="2" stroke-linecap="round"/><line x1="375.8" y1="484.0" x2="372.3" y2="486.0" stroke="#1F1B2E" stroke-width="2" stroke-linecap="round"/><line x1="372.0" y1="470.0" x2="368.0" y2="470.0" stroke="#1F1B2E" stroke-width="2" stroke-linecap="round"/><line x1="375.8" y1="456.0" x2="372.3" y2="454.0" stroke="#1F1B2E" stroke-width="2" stroke-linecap="round"/><line x1="386.0" y1="445.8" x2="384.0" y2="442.3" stroke="#1F1B2E" stroke-width="2" stroke-linecap="round"/><line x1="400.0" y1="442.0" x2="400.0" y2="438.0" stroke="#1F1B2E" stroke-width="2" stroke-linecap="round"/><line x1="414.0" y1="445.8" x2="416.0" y2="442.3" stroke="#1F1B2E" stroke-width="2" stroke-linecap="round"/><line x1="424.2" y1="456.0" x2="427.7" y2="454.0" stroke="#1F1B2E" stroke-width="2" stroke-linecap="round"/>
+<line x1="400" y1="470" x2="400" y2="446" stroke="#EF4444" stroke-width="3.5" stroke-linecap="round" class="hand"/>
+<circle cx="400" cy="470" r="4" fill="#1F1B2E"/>
+<text x="400" y="490" text-anchor="middle" class="tag" style="font-size:12px">60s</text>
+<circle r="7" fill="#FFE08A" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="6s" begin="-0s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#orbit"/></animateMotion></circle>
+<g transform="rotate(2 600 495)"><g class="bob d3"><rect x="526" y="446" width="170" height="104" rx="10" fill="#1F1B2E" transform="translate(5 5)"/><rect x="526" y="446" width="170" height="104" rx="10" fill="#FFE08A" class="ink"/><text x="540" y="470" class="h">config.py</text><text x="540" y="490" class="s">check 60s (min 15s)</text><text x="540" y="508" class="s">cooldown 300s</text><text x="540" y="526" class="s">cross above / below</text><text x="540" y="544" class="s">skips synthetic</text></g></g>
+<g class="bob d2">
+<rect x="730" y="386" width="206" height="128" rx="18" fill="#1F1B2E"/>
+<rect x="724" y="380" width="206" height="128" rx="18" fill="#BFE3FF" class="ink"/>
+<text x="738" y="413" style="font-size:22px">✈️</text>
+<text x="770" y="410" class="t" style="font-size:18px">Telegram</text>
+<text x="770" y="428" class="s">sendMessage</text>
+<text x="740" y="452" class="l">if bot token + chat id</text>
+<text x="740" y="471" class="l">else NOT_CONFIGURED</text>
+<text x="740" y="490" class="l">in_app always logged</text>
+</g>
+<text x="30" y="548" text-anchor="start" class="s">same loop also fills paper limit orders</text>
+<circle r="6" fill="#D9C8FF" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="4s" begin="-0s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#pr"/></animateMotion></circle>
+<circle r="6" fill="#FFE08A" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="4s" begin="-1s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#pq"/></animateMotion></circle>
+<circle r="7" fill="#FFB8D9" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="4.5s" begin="-2s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#pt"/></animateMotion></circle>
+<circle r="6" fill="#B8F2D0" stroke="#1F1B2E" stroke-width="2"><animateMotion dur="4.5s" begin="-2.8s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#pe"/></animateMotion></circle>
+</svg>

@@ -84,8 +84,8 @@ def test_prediction_confidence_is_absent():
         accuracy_metrics={"directional_accuracy_pct": 70.0},
         forecast_points=[], disclaimer="test",
     )
-    assert response.confidence_score is None
-    assert ml_service._confidence({"directional_accuracy_pct": 70.0}) is None
+    assert "confidence_score" not in response.model_dump()
+    assert "confidence_score" not in PredictionResponse.model_fields
 
 
 def test_backtest_scorecard_has_no_fabricated_metrics(monkeypatch):
