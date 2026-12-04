@@ -128,6 +128,17 @@ Live quotes, technical and fundamental analysis, LSTM price estimates with backt
 
 ---
 
+## Poster
+<h2 align="center">📊 StockVista – Project Poster</h2>
+
+<p align="center">
+  <img
+    src=""C:\Users\lenovo\OneDrive\Pictures\Screenshots 1\Screenshot 2026-12-04 104325.png""
+    alt="StockVista Project Poster"
+    width="800"
+  />
+</p>
+
 ## 🧰 Tech stack
 
 | Layer | Tools |
