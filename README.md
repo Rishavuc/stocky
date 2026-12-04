@@ -128,16 +128,16 @@ Live quotes, technical and fundamental analysis, LSTM price estimates with backt
 
 ---
 
-## Poster
-<h2 align="center">📊 StockVista – Project Poster</h2>
+# 📊 StockVista
+### AI-Powered Stock Market Analysis and Prediction Platform
 
 <p align="center">
-  <img
-    src=""C:\Users\lenovo\OneDrive\Pictures\Screenshots 1\Screenshot 2026-12-04 104325.png""
-    alt="StockVista Project Poster"
-    width="800"
-  />
+  <img src="D:\downloads\StockVista_Capstone_CPG339\StockVista_Capstone_CPG339\3_Poster"
+       alt="StockVista Project Poster"
+       width="100%">
 </p>
+
+---
 
 ## 🧰 Tech stack
 
